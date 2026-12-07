@@ -39,7 +39,7 @@ function NavItem({ to, label, icon }: { to: string; label: string; icon: React.R
 }
 
 export function HiveShell({ children }: { children: ReactNode }) {
-  const { state } = useHive();
+  const { state, mode, loading, error, dismissError, refresh } = useHive();
   return (
     <div className="hive-sunset hive-grain mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
       <header className="flex items-center justify-between px-4 pt-5">
@@ -58,6 +58,29 @@ export function HiveShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex-1 px-4 pb-28 pt-4">
+        {loading && (
+          <p className="mb-3 rounded-2xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">
+            Loading your hive…
+          </p>
+        )}
+        {!loading && mode === "demo" && (
+          <p className="mb-3 rounded-2xl border border-[#ffc700]/40 bg-[#ffc700]/10 p-3 text-center text-xs font-bold text-[#ffc700]">
+            Demo mode — open HIVE inside Telegram for your real hive. Demo balances are not real.
+          </p>
+        )}
+        {!loading && error && (
+          <div className="mb-3 rounded-2xl border border-[#e10600]/50 bg-[#e10600]/10 p-3 text-sm">
+            <p className="font-bold text-[#ff8a7a]">{error}</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => void refresh()} className="rounded-full bg-[#ffc700] px-3 py-1 text-xs font-black text-black">
+                Retry
+              </button>
+              <button type="button" onClick={dismissError} className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         {children}
       </main>
 

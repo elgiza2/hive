@@ -4,7 +4,7 @@ import { MISSIONS } from "@/lib/missions";
 import { BigButton, PosterCard } from "@/components/primitives";
 
 export function MissionsPage() {
-  const { state, completeMission } = useHive();
+  const { state, busy, completeMission } = useHive();
   return (
     <div className="flex flex-col gap-4">
       <section>
@@ -29,7 +29,7 @@ export function MissionsPage() {
                 <Check size={13} /> Done
               </span>
             ) : (
-              <BigButton variant="cream" className="w-auto px-4 py-2 text-sm" onClick={() => completeMission(m.id, m.rewardNctr)}>
+              <BigButton variant="cream" className="w-auto px-4 py-2 text-sm" disabled={busy} onClick={() => void completeMission(m.id, m.rewardNctr)}>
                 Claim
               </BigButton>
             )}

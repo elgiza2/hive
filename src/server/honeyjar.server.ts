@@ -40,7 +40,7 @@ export async function openHoneyJarServer(initData: string, jar: JarTier): Promis
     const earnedToday = state.jarsDay === dayKey(now) ? state.jarsEarnedToday : 0;
     if (earnedToday >= JAR_DAILY_CAP) throw new Error("Daily honey jar rewards reached. Come back tomorrow.");
     const next = recordJarOpened(creditJarReward(spendPetals(state, cost), roll.amount, now), now);
-    const { data: saved, error } = await supabaseAdmin.rpc("hive_save_state", {
+    const { data: saved, error } = await supabaseAdmin().rpc("hive_save_state", {
       p_id: user.id,
       p_version: version,
       p_state: JSON.parse(JSON.stringify(next)),

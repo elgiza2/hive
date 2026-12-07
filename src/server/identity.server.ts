@@ -9,7 +9,7 @@
  * Identity comes only from signed Telegram initData (HMAC-SHA256 against
  * the bot token) or authenticated webhook deliveries.
  */
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { HiveState } from "../lib/economy";
 import { initialHiveState } from "../lib/economy";
 
@@ -17,9 +17,19 @@ const supabaseUrl = process.env["SUPABASE_URL"] ?? "";
 const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";
 const botToken = process.env["TELEGRAM_BOT_TOKEN"] ?? "";
 
-export const supabaseAdmin = createClient(supabaseUrl, serviceKey, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
+/** Lazily created so importing this module without server env fails closed with a clear error, not a crash. */
+let adminClient: SupabaseClient | null = null;
+export function supabaseAdmin(): SupabaseClient {
+  if (!supabaseUrl || !serviceKey) {
+    throw new Error("HIVE server is not configured (Supabase credentials missing).");
+  }
+  if (!adminClient) {
+    adminClient = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return adminClient;
+}
 
 export interface TelegramIdentity {
   id: number;
@@ -53,7 +63,7 @@ export async function telegramIdentity(initData: string): Promise<TelegramIdenti
 
 /** Read a player's state + optimistic-concurrency version from Supabase. */
 export async function readPlayer(userId: number): Promise<{ state: HiveState; version: number }> {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin()
     .from("hive_players")
     .select("state, version")
     .eq("id", userId)
@@ -72,7 +82,7 @@ export async function saveWithRetry(
     const { state, version } = await readPlayer(userId);
     const next = compute(state);
     if (next === null || next === state) return state;
-    const { data: saved, error } = await supabaseAdmin.rpc("hive_save_state", {
+    const { data: saved, error } = await supabaseAdmin().rpc("hive_save_state", {
       p_id: userId,
       p_version: version,
       p_state: JSON.parse(JSON.stringify(next)),

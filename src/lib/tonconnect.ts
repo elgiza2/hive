@@ -1,10 +1,10 @@
 /**
  * TON Connect manifest. Wallets fetch the manifest themselves, so it must
- * be on a publicly reachable host. Set HIVE_APP_ORIGIN to the deployed
- * origin once Vercel hosting exists; until then the placeholder below is
- * used and wallet connection will not work on a public host.
+ * be on a publicly reachable host. The manifest URL mirrors the deployed
+ * origin on a public host (see tonManifestUrl); the constant below is the
+ * production origin.
  */
-export const PUBLISHED_APP_ORIGIN = "https://hive.example.com"; // TODO(Hamza): set to the real Vercel origin after deploy.
+export const PUBLISHED_APP_ORIGIN = "https://hive-elgizanewio-8265.vercel.app";
 
 export const TON_MANIFEST_URL = `${PUBLISHED_APP_ORIGIN}/tonconnect-manifest.json`;
 

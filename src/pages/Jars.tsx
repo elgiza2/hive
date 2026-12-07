@@ -16,7 +16,7 @@ const RARITY_COLOR: Record<string, string> = {
 };
 
 export function JarsPage() {
-  const { state, claimDailyPetal, openJar } = useHive();
+  const { state, busy, claimDailyPetal, openJar } = useHive();
   const [opening, setOpening] = useState<JarTier | null>(null);
   const [reveal, setReveal] = useState<(JarOpenResult & { jar: JarTier }) | null>(null);
   const claimedToday = state.petalsDay === new Date().toISOString().slice(0, 10);
@@ -25,9 +25,10 @@ export function JarsPage() {
   const handleOpen = (tier: JarTier) => {
     setOpening(tier);
     setTimeout(() => {
-      const result = openJar(tier);
-      setOpening(null);
-      if (result) setReveal({ ...result, jar: tier });
+      void openJar(tier).then((result) => {
+        setOpening(null);
+        if (result) setReveal({ ...result, jar: tier });
+      });
     }, 650);
   };
 
@@ -53,7 +54,7 @@ export function JarsPage() {
             <p className="mt-1 text-xs text-muted-foreground">Petals open jars · 1 free petal every day</p>
           </div>
         </div>
-        <BigButton variant="cream" className="w-auto px-4 py-2.5 text-sm" disabled={claimedToday} onClick={claimDailyPetal}>
+        <BigButton variant="cream" className="w-auto px-4 py-2.5 text-sm" disabled={claimedToday || busy} onClick={() => void claimDailyPetal()}>
           {claimedToday ? "Claimed ✓" : "Free petal"}
         </BigButton>
       </PosterCard>
@@ -103,7 +104,7 @@ export function JarsPage() {
                   {tier.ranges.Epic[0]}–{tier.ranges.Epic[1]} · Legendary {tier.ranges.Legendary[0]}–{tier.ranges.Legendary[1]}
                 </p>
                 <div className="mt-4">
-                  <BigButton onClick={() => handleOpen(tier.tier)} disabled={state.petals < tier.cost || opening != null}>
+                  <BigButton onClick={() => handleOpen(tier.tier)} disabled={state.petals < tier.cost || opening != null || busy}>
                     {opening === tier.tier ? "Opening…" : `Open · ${tier.cost} petal${tier.cost === 1 ? "" : "s"}`}
                   </BigButton>
                 </div>

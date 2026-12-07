@@ -109,6 +109,22 @@ export interface HiveState {
   jarsEarnedToday: number;
   shopPetalsGranted: string[]; // order ids already converted to petals
   beePurchases: BeePurchase[]; // Local wallet submissions, NOT chain-verified payout entitlements.
+  // Server-side referral / mission / payment bookkeeping (JSONB, server-owned).
+  referredBy?: number | null; // Telegram id of the referrer (set once, server-side)
+  referralPaidFor?: number[]; // Telegram ids this player already paid referral rewards for
+  lastCheckinDay?: string; // YYYY-MM-DD of the last daily-check-in mission grant
+  boostOrders?: string[]; // verified boost order ids already granted
+  usedTxIds?: string[]; // TON transaction ids (lt:hash) already used for a grant
+  withdrawalRequests?: WithdrawalRequest[]; // pending manual payout requests
+}
+
+export interface WithdrawalRequest {
+  id: string;
+  asset: "NCTR" | "HONEY";
+  amount: number;
+  address: string;
+  status: "pending" | "paid" | "rejected";
+  createdAt: number;
 }
 
 export const initialHiveState = (now = Date.now()): HiveState => ({
@@ -132,6 +148,12 @@ export const initialHiveState = (now = Date.now()): HiveState => ({
   jarsEarnedToday: 0,
   shopPetalsGranted: [],
   beePurchases: [],
+  referredBy: null,
+  referralPaidFor: [],
+  lastCheckinDay: "",
+  boostOrders: [],
+  usedTxIds: [],
+  withdrawalRequests: [],
 });
 
 export const dayKey = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -304,3 +326,6 @@ export const recordJarOpened = (state: HiveState, now = Date.now()): HiveState =
 };
 
 const round = (n: number) => Math.round(n * 1e9) / 1e9;
+
+/** Round a coin amount the same way the economy helpers do (shared with the server). */
+export const roundCoins = round;

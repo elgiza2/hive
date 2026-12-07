@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   claimSession,
   completeMission,
@@ -12,17 +12,37 @@ import {
   type HiveState,
 } from "@/lib/economy";
 import { rollJar, type JarTier } from "@/lib/honeyjar";
+import { getInitData, getStartParam } from "@/lib/telegram";
+import {
+  apiClaimForage,
+  apiClaimPetal,
+  apiCompleteMission,
+  apiConvert,
+  apiCreateOrder,
+  apiLoadState,
+  apiOpenJar,
+  apiStartForage,
+  apiVerifyPayment,
+  apiWithdrawRequest,
+  fetchConfig,
+  HiveApiError,
+  type HiveConfig,
+  type JarOpenResponse,
+  type OrderQuote,
+} from "@/lib/api";
 
 /**
- * Local/demo state. The server is the source of truth once Supabase exists;
- * until then the app keeps a local hive in localStorage so the whole flow
- * (forage → petals → jars → shop → wallet) is fully playable offline.
- * Mirrors STONE's query-cache pattern: paint instantly from local state,
- * refresh from the server when it is configured.
+ * HIVE state, two modes:
+ * - server mode (Telegram initData present): the server owns all balances.
+ *   Every mutation goes through the API; a failed call changes nothing
+ *   locally and surfaces its error. No silent demo fallback for real users.
+ * - demo mode (no initData — local dev / plain browser): the previous
+ *   localStorage flow, clearly labeled in the UI. Demo balances are not
+ *   real and never sync to the server.
  */
 const STORAGE_KEY = "hive-state-v1";
 
-function loadState(): HiveState {
+function loadLocalState(): HiveState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return initialHiveState();
@@ -40,31 +60,85 @@ export interface JarOpenResult {
   earnedToday: number;
 }
 
+type Mode = "server" | "demo";
+
 interface HiveContextValue {
   state: HiveState;
-  startForaging: () => void;
-  claimForage: () => void;
-  claimDailyPetal: () => void;
-  openJar: (tier: JarTier) => JarOpenResult | null;
-  completeMission: (missionId: string, reward: number) => void;
-  addPetals: (n: number, orderId: string) => void;
-  addCoins: (n: number) => void;
-  setFeePaid: () => void;
-  addReferral: () => void;
+  mode: Mode;
+  loading: boolean;
+  busy: boolean;
+  error: string | null;
+  config: HiveConfig | null;
+  refresh: () => Promise<void>;
+  dismissError: () => void;
+  startForaging: () => Promise<void>;
+  claimForage: () => Promise<void>;
+  claimDailyPetal: () => Promise<void>;
+  openJar: (tier: JarTier) => Promise<JarOpenResult | null>;
+  completeMission: (missionId: string, reward: number) => Promise<void>;
+  convert: (amount: number) => Promise<void>;
+  createOrder: (kind: string) => Promise<OrderQuote>;
+  verifyPayment: (kind: string, orderId: string) => Promise<void>;
+  requestWithdrawal: (asset: "NCTR" | "HONEY", amount: number, address: string) => Promise<void>;
 }
 
 const HiveContext = createContext<HiveContextValue | null>(null);
 
 export function HiveProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<HiveState>(loadState);
+  const initDataRef = useRef<string>("");
+  const [mode, setMode] = useState<Mode>("demo");
+  const [state, setState] = useState<HiveState>(() => initialHiveState());
+  const [config, setConfig] = useState<HiveConfig | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
+  // First paint: decide the mode, load the server state or the demo hive.
   useEffect(() => {
+    let cancelled = false;
+    const boot = async () => {
+      const initData = getInitData();
+      initDataRef.current = initData;
+      try {
+        setConfig(await fetchConfig());
+      } catch {
+        /* config is best-effort; actions fail closed with their own errors */
+      }
+      if (!initData) {
+        if (!cancelled) {
+          setState(loadLocalState());
+          setMode("demo");
+          setLoading(false);
+        }
+        return;
+      }
+      setMode("server");
+      try {
+        const { state: serverState } = await apiLoadState(initData, getStartParam());
+        if (!cancelled) setState(serverState);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Could not load your hive.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Demo mode persistence only.
+  useEffect(() => {
+    if (mode !== "demo" || loading) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* storage full / private mode */
     }
-  }, [state]);
+  }, [state, mode, loading]);
 
   // Live tick so the foraging ring and countdowns update.
   const [, setTick] = useState(0);
@@ -73,57 +147,185 @@ export function HiveProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, []);
 
-  const startForaging = useCallback(() => setState((s) => startSession(s)), []);
-  const claimForage = useCallback(() => setState((s) => claimSession(s)), []);
-  const claimDailyPetal = useCallback(() => setState((s) => grantDailyPetal(s)), []);
-  const completeMissionCb = useCallback(
-    (missionId: string, reward: number) => setState((s) => completeMission(s, missionId, reward)),
+  const dismissError = useCallback(() => setError(null), []);
+
+  const refresh = useCallback(async () => {
+    const initData = initDataRef.current;
+    if (!initData) return;
+    setLoading(true);
+    try {
+      const { state: serverState } = await apiLoadState(initData, getStartParam());
+      setState(serverState);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load your hive.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /** Run a server mutation: busy flag on, state replaced only on success, error surfaced on failure. */
+  const mutate = useCallback(
+    async (fn: (initData: string) => Promise<{ state: HiveState }>): Promise<HiveState | null> => {
+      const initData = initDataRef.current;
+      if (!initData) throw new HiveApiError("Open HIVE inside Telegram to use your real hive.");
+      setBusy(true);
+      setError(null);
+      try {
+        const { state: next } = await fn(initData);
+        setState(next);
+        return next;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "The HIVE server returned an error.");
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
     [],
   );
-  const addPetals = useCallback(
-    (n: number, orderId: string) =>
-      setState((s) =>
-        s.shopPetalsGranted.includes(orderId)
-          ? s
-          : { ...s, petals: s.petals + n, shopPetalsGranted: [...s.shopPetalsGranted, orderId] },
-      ),
-    [],
-  );
-  const addCoins = useCallback((n: number) => setState((s) => ({ ...s, coins: s.coins + n })), []);
-  const setFeePaid = useCallback(() => setState((s) => ({ ...s, feePaid: true })), []);
-  const addReferral = useCallback(() => setState((s) => ({ ...s, referrals: s.referrals + 1 })), []);
+
+  const startForaging = useCallback(async () => {
+    if (mode === "demo") {
+      setState((s) => startSession(s));
+      return;
+    }
+    await mutate((initData) => apiStartForage(initData));
+  }, [mode, mutate]);
+
+  const claimForage = useCallback(async () => {
+    if (mode === "demo") {
+      setState((s) => claimSession(s));
+      return;
+    }
+    await mutate((initData) => apiClaimForage(initData));
+  }, [mode, mutate]);
+
+  const claimDailyPetal = useCallback(async () => {
+    if (mode === "demo") {
+      setState((s) => grantDailyPetal(s));
+      return;
+    }
+    await mutate((initData) => apiClaimPetal(initData));
+  }, [mode, mutate]);
 
   const openJar = useCallback(
-    (tier: JarTier): JarOpenResult | null => {
-      const cost = tier === "clover" ? 1 : tier === "wildflower" ? 3 : 5;
-      if (state.petals < cost) return null;
-      // Local roll for demo mode; the server roll (src/server/honeyjar.server.ts)
-      // replaces this once Supabase exists.
-      const roll = rollJar(tier, Math.random());
-      const sameDay = state.jarsDay === new Date().toISOString().slice(0, 10);
-      const capped = Math.min(roll.amount, JAR_DAILY_CAP - (sameDay ? state.jarsEarnedToday : 0));
-      if (capped <= 0) return null;
-      const next = recordJarOpened(creditJarReward(spendPetals(state, cost), roll.amount), Date.now());
-      setState(next);
-      return { rarity: roll.rarity, amount: capped, jar: tier, petalsLeft: next.petals, earnedToday: next.jarsEarnedToday };
+    async (tier: JarTier): Promise<JarOpenResult | null> => {
+      if (mode === "demo") {
+        // Local roll for demo mode only; the server roll replaces this for real users.
+        const cost = tier === "clover" ? 1 : tier === "wildflower" ? 3 : 5;
+        let result: JarOpenResult | null = null;
+        setState((prev) => {
+          if (prev.petals < cost) return prev;
+          const roll = rollJar(tier, Math.random());
+          const sameDay = prev.jarsDay === new Date().toISOString().slice(0, 10);
+          const capped = Math.min(roll.amount, JAR_DAILY_CAP - (sameDay ? prev.jarsEarnedToday : 0));
+          if (capped <= 0) return prev;
+          const next = recordJarOpened(creditJarReward(spendPetals(prev, cost), roll.amount), Date.now());
+          result = { rarity: roll.rarity, amount: capped, jar: tier, petalsLeft: next.petals, earnedToday: next.jarsEarnedToday };
+          return next;
+        });
+        return result;
+      }
+      const initData = initDataRef.current;
+      if (!initData) return null;
+      setBusy(true);
+      setError(null);
+      try {
+        const res: JarOpenResponse = await apiOpenJar(initData, tier);
+        setState(res.state);
+        return { rarity: res.rarity, amount: res.amount, jar: res.jar, petalsLeft: res.petalsLeft, earnedToday: res.earnedToday };
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not open the jar.");
+        return null;
+      } finally {
+        setBusy(false);
+      }
     },
-    [state],
+    [mode],
+  );
+
+  const completeMissionCb = useCallback(
+    async (missionId: string, _reward: number) => {
+      if (mode === "demo") {
+        setState((s) => completeMission(s, missionId, _reward));
+        return;
+      }
+      await mutate((initData) => apiCompleteMission(initData, missionId));
+    },
+    [mode, mutate],
+  );
+
+  const convert = useCallback(
+    async (amount: number) => {
+      if (mode === "demo") {
+        setError("Conversion needs the live price feed — open HIVE inside Telegram.");
+        return;
+      }
+      await mutate((initData) => apiConvert(initData, amount));
+    },
+    [mode, mutate],
+  );
+
+  const createOrder = useCallback(async (kind: string): Promise<OrderQuote> => {
+    const initData = initDataRef.current;
+    if (!initData) throw new HiveApiError("Open HIVE inside Telegram to pay for real.");
+    setBusy(true);
+    setError(null);
+    try {
+      return await apiCreateOrder(initData, kind);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not create the order.";
+      setError(message);
+      throw err instanceof Error ? err : new Error(message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const verifyPayment = useCallback(
+    async (kind: string, orderId: string) => {
+      await mutate((initData) => apiVerifyPayment(initData, kind, orderId));
+    },
+    [mutate],
+  );
+
+  const requestWithdrawal = useCallback(
+    async (asset: "NCTR" | "HONEY", amount: number, address: string) => {
+      if (mode === "demo") {
+        setError("Withdrawals need your real hive — open HIVE inside Telegram.");
+        return;
+      }
+      await mutate((initData) => apiWithdrawRequest(initData, asset, amount, address));
+    },
+    [mode, mutate],
   );
 
   const value = useMemo<HiveContextValue>(
     () => ({
       state,
+      mode,
+      loading,
+      busy,
+      error,
+      config,
+      refresh,
+      dismissError,
       startForaging,
       claimForage,
       claimDailyPetal,
       openJar,
       completeMission: completeMissionCb,
-      addPetals,
-      addCoins,
-      setFeePaid,
-      addReferral,
+      convert,
+      createOrder,
+      verifyPayment,
+      requestWithdrawal,
     }),
-    [state, startForaging, claimForage, claimDailyPetal, openJar, completeMissionCb, addPetals, addCoins, setFeePaid, addReferral],
+    [
+      state, mode, loading, busy, error, config, refresh, dismissError,
+      startForaging, claimForage, claimDailyPetal, openJar, completeMissionCb,
+      convert, createOrder, verifyPayment, requestWithdrawal,
+    ],
   );
 
   return <HiveContext.Provider value={value}>{children}</HiveContext.Provider>;

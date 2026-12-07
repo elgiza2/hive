@@ -14,7 +14,7 @@ function formatRemaining(ms: number) {
 }
 
 export function HomePage() {
-  const { state, startForaging, claimForage } = useHive();
+  const { state, busy, loading, startForaging, claimForage } = useHive();
   const progress = sessionProgress(state);
   const running = state.sessionStartedAt != null;
   const reward = nextSessionReward(state);
@@ -58,11 +58,11 @@ export function HomePage() {
         </Ring>
         <div className="mt-4 w-full">
           {running ? (
-            <BigButton onClick={claimForage} disabled={progress < 1}>
+            <BigButton onClick={() => void claimForage()} disabled={progress < 1 || busy || loading}>
               {progress >= 1 ? `Claim +${reward} NCTR` : "Foraging… come back soon"}
             </BigButton>
           ) : (
-            <BigButton onClick={startForaging} disabled={reward <= 0}>
+            <BigButton onClick={() => void startForaging()} disabled={reward <= 0 || busy || loading}>
               <Timer size={18} /> Start foraging · +{reward} NCTR
             </BigButton>
           )}

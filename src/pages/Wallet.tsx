@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { ArrowLeftRight, Banknote, Hexagon, Landmark } from "lucide-react";
+import { TonConnectButton, useTonConnectUI } from "@tonconnect/ui-react";
 import { useHive } from "@/lib/state";
 import { checkWithdrawal, MIN_WITHDRAWAL, WITHDRAWAL_FEE } from "@/lib/economy";
 import { HIVE_IMAGES } from "@/lib/hive-images";
+import { commentPayload, tonToNanoString } from "@/lib/ton";
 import { BigButton, PosterCard } from "@/components/primitives";
 
 const STEPS = [
@@ -13,7 +16,16 @@ const STEPS = [
 ] as const;
 
 export function WalletPage() {
-  const { state, setFeePaid } = useHive();
+  const { state, mode, busy, config, createOrder, verifyPayment, convert, requestWithdrawal } = useHive();
+  const [tonConnectUI] = useTonConnectUI();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [feeOrderId, setFeeOrderId] = useState<string | null>(null);
+  const [convertAmount, setConvertAmount] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawAddress, setWithdrawAddress] = useState("");
+  const [withdrawAsset, setWithdrawAsset] = useState<"NCTR" | "HONEY">("NCTR");
+
   const check = checkWithdrawal({
     balance: state.coins,
     asset: "NCTR",
@@ -24,12 +36,97 @@ export function WalletPage() {
   });
   const currentStepIndex = STEPS.findIndex((s) => s.key === check.nextStep);
 
+  const payFee = async () => {
+    setNotice(null);
+    if (mode === "demo") {
+      setNotice("Real payments need your real hive — open HIVE inside Telegram.");
+      return;
+    }
+    if (!config?.merchantConfigured) {
+      setNotice("Payments are not configured yet — the merchant wallet is being connected.");
+      return;
+    }
+    setPaying(true);
+    let sentOrderId: string | null = null;
+    try {
+      const quote = await createOrder("fee");
+      await tonConnectUI.sendTransaction({
+        validUntil: Math.floor(Date.now() / 1000) + 300,
+        messages: [
+          {
+            address: quote.merchantWallet,
+            amount: tonToNanoString(quote.amountTon),
+            payload: commentPayload(quote.comment),
+          },
+        ],
+      });
+      sentOrderId = quote.orderId;
+      setFeeOrderId(sentOrderId);
+      await verifyPayment("fee", quote.orderId);
+      setFeeOrderId(null);
+      setNotice("Fee confirmed on-chain — the vault is open.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Payment failed.";
+      setNotice(sentOrderId ? "Fee payment sent — tap Verify below once the chain confirms it." : message);
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const verifyFee = async () => {
+    if (!feeOrderId) return;
+    setPaying(true);
+    try {
+      await verifyPayment("fee", feeOrderId);
+      setFeeOrderId(null);
+      setNotice("Fee confirmed on-chain — the vault is open.");
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Fee payment not found yet — try again in a few seconds.");
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const doConvert = async () => {
+    const amount = Number(convertAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setNotice("Enter an NCTR amount to convert.");
+      return;
+    }
+    setNotice(null);
+    await convert(amount);
+  };
+
+  const doWithdraw = async () => {
+    const amount = Number(withdrawAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setNotice("Enter an amount to withdraw.");
+      return;
+    }
+    if (!withdrawAddress.trim()) {
+      setNotice("Enter your TON wallet address.");
+      return;
+    }
+    setNotice(null);
+    await requestWithdrawal(withdrawAsset, amount, withdrawAddress.trim());
+    setNotice("Withdrawal request recorded — payouts are processed manually by the HIVE team after review.");
+  };
+
+  const busyAll = busy || paying;
+
   return (
     <div className="flex flex-col gap-4">
       <section>
         <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE / VAULT</p>
         <h1 className="font-display mt-1 text-4xl leading-none text-[#fff6e0]">YOUR HONEY VAULT</h1>
+        <div className="mt-3">
+          <TonConnectButton />
+        </div>
       </section>
+
+      {notice && (
+        <p className="rounded-2xl border border-[#ffc700]/40 bg-[#ffc700]/10 p-3 text-sm font-bold text-[#ffc700]">{notice}</p>
+      )}
 
       {/* Membership card */}
       <div className="relative overflow-hidden rounded-3xl border border-[#ffc700]/40 bg-gradient-to-br from-[#1a1512] via-[#2a1c0e] to-[#0e0c0a] p-5">
@@ -72,26 +169,89 @@ export function WalletPage() {
               Fee paid ✓
             </BigButton>
           ) : (
-            <BigButton onClick={setFeePaid}>
+            <BigButton onClick={() => void payFee()} disabled={busyAll}>
               <Banknote size={18} /> Pay 0.5 TON fee
+            </BigButton>
+          )}
+          {feeOrderId && (
+            <BigButton variant="ghost" className="mt-2" disabled={busyAll} onClick={() => void verifyFee()}>
+              Verify fee payment
             </BigButton>
           )}
         </div>
       </PosterCard>
 
-      {/* Convert / withdraw tiles */}
-      <div className="grid grid-cols-2 gap-2">
-        <PosterCard className="p-4 text-center">
-          <ArrowLeftRight size={20} className="mx-auto text-[#ffc700]" />
-          <p className="font-display mt-2 text-lg leading-none">CONVERT</p>
-          <p className="mt-1 text-xs text-muted-foreground">NCTR → HONEY at live prices</p>
-        </PosterCard>
-        <PosterCard className="p-4 text-center">
-          <Banknote size={20} className="mx-auto text-[#ffc700]" />
-          <p className="font-display mt-2 text-lg leading-none">WITHDRAW</p>
-          <p className="mt-1 text-xs text-muted-foreground">HONEY → TON wallet</p>
-        </PosterCard>
-      </div>
+      {/* Convert */}
+      <PosterCard>
+        <div className="flex items-center gap-2">
+          <ArrowLeftRight size={20} className="text-[#ffc700]" />
+          <h2 className="font-display text-xl">CONVERT NCTR → HONEY</h2>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Conversion uses live prices and is credited by the server.</p>
+        <div className="mt-3 flex gap-2">
+          <input
+            type="number"
+            min={0}
+            inputMode="decimal"
+            value={convertAmount}
+            onChange={(e) => setConvertAmount(e.target.value)}
+            placeholder={`Max ${state.coins.toLocaleString()} NCTR`}
+            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+          />
+          <BigButton className="w-auto px-4" disabled={busyAll} onClick={() => void doConvert()}>
+            Convert
+          </BigButton>
+        </div>
+      </PosterCard>
+
+      {/* Withdraw */}
+      <PosterCard>
+        <div className="flex items-center gap-2">
+          <Banknote size={20} className="text-[#ffc700]" />
+          <h2 className="font-display text-xl">WITHDRAW</h2>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Withdrawals are paid out manually by the HIVE team after review — no instant payout is guaranteed.
+        </p>
+        <div className="mt-3 flex gap-2">
+          <select
+            value={withdrawAsset}
+            onChange={(e) => setWithdrawAsset(e.target.value as "NCTR" | "HONEY")}
+            className="rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+          >
+            <option value="NCTR">NCTR</option>
+            <option value="HONEY">HONEY</option>
+          </select>
+          <input
+            type="number"
+            min={0}
+            inputMode="decimal"
+            value={withdrawAmount}
+            onChange={(e) => setWithdrawAmount(e.target.value)}
+            placeholder="Amount"
+            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+          />
+        </div>
+        <input
+          type="text"
+          value={withdrawAddress}
+          onChange={(e) => setWithdrawAddress(e.target.value)}
+          placeholder="Your TON wallet address (UQ…)"
+          className="mt-2 w-full rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+        />
+        <BigButton className="mt-3" disabled={busyAll || !check.allowed} onClick={() => void doWithdraw()}>
+          Request withdrawal
+        </BigButton>
+        {(state.withdrawalRequests ?? []).length > 0 && (
+          <div className="mt-3 flex flex-col gap-2">
+            {(state.withdrawalRequests ?? []).map((r) => (
+              <p key={r.id} className="rounded-xl bg-secondary p-2 text-xs">
+                {r.amount} {r.asset} → {r.address.slice(0, 10)}… · {r.status}
+              </p>
+            ))}
+          </div>
+        )}
+      </PosterCard>
 
       {/* Withdrawal checklist */}
       <PosterCard>
@@ -118,8 +278,8 @@ export function WalletPage() {
           })}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Minimum withdrawal: {MIN_WITHDRAWAL} NCTR (HONEY needs only a positive balance). Fee collection stays disabled
-          while payout fulfillment is unavailable.
+          Minimum withdrawal: {MIN_WITHDRAWAL} NCTR (HONEY needs only a positive balance). Withdrawals are processed
+          manually — the fee never buys a guaranteed instant payout.
         </p>
       </PosterCard>
     </div>

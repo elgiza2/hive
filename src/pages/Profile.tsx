@@ -6,11 +6,13 @@ import { HIVE_IMAGES } from "@/lib/hive-images";
 import { BigButton, PosterCard } from "@/components/primitives";
 
 export function ProfilePage() {
-  const { state } = useHive();
+  const { state, config } = useHive();
   const user = getTelegramUser();
-  const link = referralLink(user?.id ?? null, "hive_bot");
+  const botUsername = config?.botUsername ?? null;
+  const link = botUsername ? referralLink(user?.id ?? null, botUsername) : null;
 
   const copy = async () => {
+    if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
       alert("Invite link copied!");
@@ -49,21 +51,29 @@ export function ProfilePage() {
         </p>
         <p className="font-display mt-3 text-4xl text-[#ffc700]">{state.referrals}</p>
         <p className="text-xs text-muted-foreground">friends in your colony</p>
-        <div className="mt-3 rounded-xl bg-secondary p-3 text-xs break-all">{link}</div>
-        <div className="mt-3 flex gap-2">
-          <BigButton onClick={copy}>
-            <Copy size={16} /> Copy link
-          </BigButton>
-          <BigButton
-            variant="ghost"
-            onClick={() => {
-              if (navigator.share) navigator.share({ title: "Join HIVE", text: "Forage nectar and open honey jars with me!", url: link }).catch(() => undefined);
-              else copy();
-            }}
-          >
-            <Share2 size={16} /> Share
-          </BigButton>
-        </div>
+        {link ? (
+          <>
+            <div className="mt-3 rounded-xl bg-secondary p-3 text-xs break-all">{link}</div>
+            <div className="mt-3 flex gap-2">
+              <BigButton onClick={copy}>
+                <Copy size={16} /> Copy link
+              </BigButton>
+              <BigButton
+                variant="ghost"
+                onClick={() => {
+                  if (navigator.share) navigator.share({ title: "Join HIVE", text: "Forage nectar and open honey jars with me!", url: link }).catch(() => undefined);
+                  else copy();
+                }}
+              >
+                <Share2 size={16} /> Share
+              </BigButton>
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 rounded-xl bg-secondary p-3 text-xs text-muted-foreground">
+            Invite links activate once the HIVE Telegram bot is connected.
+          </p>
+        )}
       </PosterCard>
 
       <div className="grid grid-cols-3 gap-2 text-center">
