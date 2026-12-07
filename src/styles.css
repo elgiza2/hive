@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "DM Sans Variable", "Helvetica Neue", sans-serif;
+  --font-display: "Anton", "Barlow Condensed", Impact, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-ring: var(--accent);
+  --shadow-sunset: var(--shadow-sunset);
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 0.25rem;
+  /* HIVE — Hamza's reference: near-black, bold diagonal sunset bands
+     (orange → red → yellow), film grain, huge condensed type, white flower
+     mark. Amber + charcoal, NOT STONE's red poster. */
+  --background: #0e0c0a;
+  --foreground: #fff6e0;
+  --card: #1a1512;
+  --popover: #1a1512;
+  --primary: #ff6b1a;
+  --primary-end: #ffc700;
+  --primary-foreground: #1a0e00;
+  --secondary: #26201a;
+  --muted: #26201a;
+  --muted-foreground: #b3a893;
+  --accent: #ffc700;
+  --accent-foreground: #1a0e00;
+  --destructive: #ff6057;
+  --border: #3a3128;
+  --poster-orange: #ff6b1a;
+  --poster-red: #e10600;
+  --poster-yellow: #ffc700;
+  --poster-cream: #fff6e0;
+  --poster-ink: #0e0c0a;
+  --shadow-sunset: 0 8px 32px rgb(255 107 26 / 0.35);
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* Diagonal sunset bands — the reference's signature background. */
+.hive-sunset {
+  background:
+    linear-gradient(115deg, transparent 0 42%, rgb(255 107 26 / 0.55) 46%, rgb(225 6 0 / 0.5) 55%, rgb(255 199 0 / 0.45) 64%, transparent 70%),
+    linear-gradient(115deg, transparent 0 68%, rgb(255 199 0 / 0.28) 74%, transparent 82%),
+    var(--background);
+  background-attachment: fixed;
+}
+
+/* Film grain over everything, like the reference. */
+.hive-grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hive-float {
+  animation: hive-float 5s ease-in-out infinite;
+}
+@keyframes hive-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1.5deg); }
+}
+
+.jar-shake { animation: jar-shake 0.5s ease-in-out; }
+@keyframes jar-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-7px) rotate(-2deg); }
+  40% { transform: translateX(6px) rotate(2deg); }
+  60% { transform: translateX(-4px) rotate(-1deg); }
+  80% { transform: translateX(3px) rotate(1deg); }
+}
+
+.jar-glow { animation: jar-glow 1.2s ease-in-out infinite; }
+@keyframes jar-glow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgb(255 199 0 / 0.45)); }
+  50% { filter: drop-shadow(0 0 22px rgb(255 199 0 / 0.9)); }
+}
+
+.jar-burst { animation: jar-burst 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes jar-burst {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hive-float, .jar-shake, .jar-glow, .jar-burst { animation: none; }
+}
