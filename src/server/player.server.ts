@@ -6,15 +6,15 @@
  * automatic payout process exists; the UI must never sell a guaranteed
  * instant unlock).
  */
-import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server";
+import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server.js";
 import {
   convertCoins,
   dayKey,
   initialHiveState,
   roundCoins,
   type HiveState,
-} from "../lib/economy";
-import { missionById, REFERRAL_REWARD_NCTR } from "../lib/missions";
+} from "../lib/economy.js";
+import { missionById, REFERRAL_REWARD_NCTR } from "../lib/missions.js";
 
 /** Load a player's state. On first load with a referral start_param, attribute the referrer once. */
 export async function loadPlayerServer(initData: string, startParam?: string) {

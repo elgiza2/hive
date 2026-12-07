@@ -4,8 +4,8 @@
  * returns a secret.
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { SHOP_PRODUCTS } from "../src/lib/shop";
-import { BEES_FOR_SALE, WITHDRAWAL_FEE } from "../src/lib/economy";
+import { SHOP_PRODUCTS } from "../src/lib/shop.js";
+import { BEES_FOR_SALE, WITHDRAWAL_FEE } from "../src/lib/economy.js";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   res.setHeader("Content-Type", "application/json");

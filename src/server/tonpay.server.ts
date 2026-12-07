@@ -10,10 +10,10 @@
  * on the order id itself (shopPetalsGranted / bee boc / fee flag), so a
  * replayed verification can never double-credit.
  */
-import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server";
-import { grantBeePurchase, grantShopPetals, shopPriceTon } from "./shop.server";
-import { grantBoostServer, grantFeeServer } from "./player.server";
-import { BEES_FOR_SALE, WITHDRAWAL_FEE } from "../lib/economy";
+import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server.js";
+import { grantBeePurchase, grantShopPetals, shopPriceTon } from "./shop.server.js";
+import { grantBoostServer, grantFeeServer } from "./player.server.js";
+import { BEES_FOR_SALE, WITHDRAWAL_FEE } from "../lib/economy.js";
 
 export const merchantWallet = (): string => {
   const wallet = process.env["HIVE_MERCHANT_WALLET"] ?? "";

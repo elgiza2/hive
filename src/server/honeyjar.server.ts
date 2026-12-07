@@ -2,7 +2,7 @@
  * Server-only honey-jar logic. Rolls happen here with crypto randomness;
  * the client never credits NCTR. Mirrors STONE's luckbox.server.ts.
  */
-import { supabaseAdmin, telegramIdentity, readPlayer, saveWithRetry } from "./identity.server";
+import { supabaseAdmin, telegramIdentity, readPlayer, saveWithRetry } from "./identity.server.js";
 import {
   JAR_DAILY_CAP,
   creditJarReward,
@@ -10,8 +10,8 @@ import {
   grantDailyPetal,
   recordJarOpened,
   spendPetals,
-} from "../lib/economy";
-import { jarCost, rollJar, type JarRoll, type JarTier } from "../lib/honeyjar";
+} from "../lib/economy.js";
+import { jarCost, rollJar, type JarRoll, type JarTier } from "../lib/honeyjar.js";
 
 export async function claimDailyPetalServer(initData: string) {
   const user = await telegramIdentity(initData);

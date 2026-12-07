@@ -1,6 +1,6 @@
 /** POST /api/hive-withdraw-request — record a manual withdrawal request as pending. */
-import { hiveHandler, requireInitData } from "./_lib";
-import { requestWithdrawalServer } from "../src/server/player.server";
+import { hiveHandler, requireInitData } from "./_lib.js";
+import { requestWithdrawalServer } from "../src/server/player.server.js";
 
 export default hiveHandler(async (body) => {
   const initData = requireInitData(body);

@@ -7,9 +7,9 @@
  *   { id: string (unique TON event id), product: "pack" | "petals" | "boost",
  *     ton: number, boc: string, userId: number }
  */
-import { saveWithRetry, telegramIdentity } from "./identity.server";
-import { packPetals, SHOP_PRODUCTS } from "../lib/shop";
-import { BEES_FOR_SALE, recordBeePurchase } from "../lib/economy";
+import { saveWithRetry, telegramIdentity } from "./identity.server.js";
+import { packPetals, SHOP_PRODUCTS } from "../lib/shop.js";
+import { BEES_FOR_SALE, recordBeePurchase } from "../lib/economy.js";
 
 /** Idempotent: convert a confirmed mystery-pack / petal-pack order into petals. */
 export async function grantShopPetals(orderId: string, product: "pack" | "petals", userId: number, random01: number): Promise<number> {

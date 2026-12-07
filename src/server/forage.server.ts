@@ -3,8 +3,8 @@
  * the client never starts or claims a session on its own — the server
  * applies the pure economy transitions inside saveWithRetry.
  */
-import { saveWithRetry, telegramIdentity } from "./identity.server";
-import { claimSession, startSession } from "../lib/economy";
+import { saveWithRetry, telegramIdentity } from "./identity.server.js";
+import { claimSession, startSession } from "../lib/economy.js";
 
 export async function startForageServer(initData: string) {
   const user = await telegramIdentity(initData);

@@ -3,8 +3,8 @@
  * chain and grant it idempotently. Grants nothing when no matching
  * transaction exists yet.
  */
-import { hiveHandler, requireInitData } from "./_lib";
-import { verifyAndGrantOrder, type OrderKind } from "../src/server/tonpay.server";
+import { hiveHandler, requireInitData } from "./_lib.js";
+import { verifyAndGrantOrder, type OrderKind } from "../src/server/tonpay.server.js";
 
 const KINDS = new Set(["pack", "petals", "boost", "fee"]);
 

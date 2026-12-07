@@ -4,9 +4,9 @@
  * to pay with TON Connect. No money moves here; the grant happens only in
  * /api/hive-verify-payment after the chain confirms the transaction.
  */
-import { hiveHandler, requireInitData } from "./_lib";
-import { merchantWallet, quoteOrder, type OrderKind } from "../src/server/tonpay.server";
-import { telegramIdentity } from "../src/server/identity.server";
+import { hiveHandler, requireInitData } from "./_lib.js";
+import { merchantWallet, quoteOrder, type OrderKind } from "../src/server/tonpay.server.js";
+import { telegramIdentity } from "../src/server/identity.server.js";
 
 const KINDS = new Set(["pack", "petals", "boost", "fee"]);
 

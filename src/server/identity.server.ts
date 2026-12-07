@@ -10,8 +10,8 @@
  * the bot token) or authenticated webhook deliveries.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { HiveState } from "../lib/economy";
-import { initialHiveState } from "../lib/economy";
+import type { HiveState } from "../lib/economy.js";
+import { initialHiveState } from "../lib/economy.js";
 
 const supabaseUrl = process.env["SUPABASE_URL"] ?? "";
 const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";

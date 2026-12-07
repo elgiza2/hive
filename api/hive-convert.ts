@@ -1,6 +1,6 @@
 /** POST /api/hive-convert — convert NCTR → HONEY at live prices (fails closed without a price feed). */
-import { hiveHandler, requireInitData } from "./_lib";
-import { convertServer } from "../src/server/player.server";
+import { hiveHandler, requireInitData } from "./_lib.js";
+import { convertServer } from "../src/server/player.server.js";
 
 export default hiveHandler(async (body) => {
   const initData = requireInitData(body);
