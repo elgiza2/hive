@@ -32,19 +32,42 @@ npm test         # vitest
 npm run build    # tsc + vite build
 ```
 
+## Live
+
+- **Production:** https://hive-elgizanewio-8265.vercel.app (public — Vercel
+  Authentication is off so Telegram can open it).
+- **Repo:** https://github.com/elgiza2/hive — `main`, auto-deploys to Vercel.
+- **Supabase:** project HIVE (`znuwxsgfvbskiaojpicr`, eu-central-1);
+  `hive_players` + `hive_save_state` live. Server env on Vercel:
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`,
+  `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `HIVE_MERCHANT_WALLET`.
+
+## Real wiring (v0.3)
+
+- **Server:** Vercel Serverless Functions in `api/` over `src/server/*.ts`
+  (same code, no Supabase CLI on this VM). The server owns all balances:
+  state load, forage start/claim, daily petal, jar rolls, verified
+  missions, conversion, payment orders + on-chain verification, withdrawal
+  requests. The app FAILS CLOSED without `TELEGRAM_BOT_TOKEN` — demo mode
+  (localStorage, client rolls) exists only with no Telegram initData.
+- **Payments:** TON Connect → merchant wallet
+  `UQAp1QxnLJ2z44IooUovvtVShw7hJBEdxCRV3RlbCYC3D8qj` (same as STONE);
+  the server verifies each transaction on-chain (TON Center) before
+  granting anything, idempotent on the order id. Fee 0.5 TON checkout is
+  real. Withdrawals are recorded as pending manual payout requests —
+  no automatic TON payouts exist yet.
+
 ## Setup still needed (Hamza)
 
-1. **Supabase project** — create it, run `supabase/migrations/001_hive.sql`
-   (table `hive_players` + `hive_save_state` RPC), then fill `.env`
-   (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) and the server
-   secrets (`SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`,
-   `HIVE_MERCHANT_WALLET`). Until then the app runs in local/demo mode
-   (state in localStorage, rolls client-side for demo only).
-2. **Telegram bot + Mini App** — create the bot in BotFather, set the Mini
-   App URL to the deployed origin.
-3. **GitHub repo + Vercel deploy** — create the repo, push, connect to
-   Vercel, then set the real origin in `src/lib/tonconnect.ts`
-   (`PUBLISHED_APP_ORIGIN`) and `public/tonconnect-manifest.json`.
+1. **Telegram bot + Mini App** — create the bot in BotFather, set
+   `TELEGRAM_BOT_TOKEN` and `HIVE_BOT_USERNAME` on Vercel, set the Mini
+   App URL to the deployed origin and add the menu button. Until the bot
+   token exists, every server call fails closed and no real user can load
+   a hive.
+2. **Price feed** — NCTR → HONEY conversion waits for live prices; it
+   fails closed until a feed exists.
+3. **Payout process** — decide how manual withdrawal requests are paid
+   out (from the merchant wallet) and by whom.
 
 ## Rules
 
