@@ -68,7 +68,7 @@ npm run build    # tsc + vite build
    https://partner.adsgram.ai, create a Reward ad block for the HIVE
    Mini App, then set `ADSGRAM_BLOCK_ID` on Vercel (production) and set
    the block's Reward URL to
-   `https://hive-elgizanewio-8265.vercel.app/api/hive-ads-reward?userid=[userId]&key=<ADSGRAM_REWARD_SECRET>`
+   `https://hive-elgizanewio-8265.vercel.app/api/hive-ads?userid=[userId]&key=<ADSGRAM_REWARD_SECRET>`
    with `ADSGRAM_REWARD_SECRET` set on Vercel to the same secret. Until
    then the Watch Ad button fails closed ("Ads are being connected") and
    no ad view is ever credited — nothing is faked.

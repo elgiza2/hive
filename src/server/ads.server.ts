@@ -4,7 +4,7 @@
  * Two halves, both server-side — the client never credits an ad view:
  *
  * 1. Reward URL callback (recordAdRewardServer): Adsgram fires a GET to
- *    /api/hive-ads-reward?userid=[userId]&key=<secret> after a user
+ *    /api/hive-ads?userid=[userId]&key=<secret> after a user
  *    watches a rewarded ad to the end. The URL is configured in the
  *    Adsgram publisher dashboard (block settings → Reward URL). The
  *    `key` is a shared secret (Vercel env ADSGRAM_REWARD_SECRET) that

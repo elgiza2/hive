@@ -71,13 +71,13 @@ export const apiLoadState = (initData: string, startParam?: string) =>
   post<{ state: HiveState }>("/api/hive-state", { initData, startParam });
 
 export const apiStartForage = (initData: string) =>
-  post<{ state: HiveState }>("/api/hive-forage-start", { initData });
+  post<{ state: HiveState }>("/api/hive-forage", { initData, action: "start" });
 
 export const apiClaimForage = (initData: string) =>
-  post<{ state: HiveState }>("/api/hive-forage-claim", { initData });
+  post<{ state: HiveState }>("/api/hive-forage", { initData, action: "claim" });
 
 export const apiClaimPetal = (initData: string) =>
-  post<{ state: HiveState }>("/api/hive-claim-petal", { initData });
+  post<{ state: HiveState }>("/api/hive-forage", { initData, action: "petal" });
 
 export const apiOpenJar = (initData: string, jar: JarTier) =>
   post<JarOpenResponse>("/api/hive-open-jar", { initData, jar });
@@ -98,4 +98,4 @@ export const apiWithdrawRequest = (initData: string, asset: "NCTR" | "HONEY", am
   post<{ state: HiveState }>("/api/hive-withdraw-request", { initData, asset, amount, address });
 
 export const apiWatchAd = (initData: string) =>
-  post<{ state: HiveState }>("/api/hive-watch-ad", { initData });
+  post<{ state: HiveState }>("/api/hive-ads", { initData });
