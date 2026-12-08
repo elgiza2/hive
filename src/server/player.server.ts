@@ -9,6 +9,7 @@
 import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server.js";
 import {
   convertCoinsFixed,
+  convertToGram,
   dayKey,
   grantWelcomeGift,
   initialHiveState,
@@ -96,16 +97,25 @@ export async function completeMissionServer(initData: string, missionId: string)
 }
 
 /**
- * Convert NCTR → HONEY at the fixed rate of 10 NCTR = 1 HONEY. There is
- * no live price feed yet, so the fixed rate applies instead of failing
- * closed or inventing a market price.
+ * Convert at the fixed rates: NCTR → HONEY (10 NCTR = 1 HONEY, the
+ * default) or NCTR/HONEY → GRAM (10 NCTR = 1 GRAM, 1 HONEY = 1 GRAM).
+ * There is no live price feed yet, so the fixed rates apply instead of
+ * failing closed or inventing a market price.
  */
-export async function convertServer(initData: string, amount: number) {
+export async function convertServer(
+  initData: string,
+  amount: number,
+  target: "HONEY" | "GRAM" = "HONEY",
+  source: "NCTR" | "HONEY" = "NCTR",
+) {
   const user = await telegramIdentity(initData);
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Invalid amount.");
+  if (target !== "HONEY" && target !== "GRAM") throw new Error("Unknown conversion target.");
+  if (source !== "NCTR" && source !== "HONEY") throw new Error("Unknown conversion source.");
+  if (target === "HONEY" && source !== "NCTR") throw new Error("HONEY is converted from NCTR only.");
   return saveWithRetry(user.id, (state) => {
-    const next = convertCoinsFixed(state, amount);
-    if (next === state) throw new Error("Not enough NCTR to convert.");
+    const next = target === "GRAM" ? convertToGram(state, amount, source) : convertCoinsFixed(state, amount);
+    if (next === state) throw new Error("Not enough balance to convert.");
     return next;
   });
 }
@@ -127,7 +137,7 @@ export async function grantBoostServer(userId: number, orderId: string) {
 /** Record a withdrawal request as pending. Execution is manual — see module doc. */
 export async function requestWithdrawalServer(
   initData: string,
-  asset: "NCTR" | "HONEY",
+  asset: "NCTR" | "HONEY" | "GRAM",
   amount: number,
   address: string,
 ) {
@@ -138,7 +148,7 @@ export async function requestWithdrawalServer(
   }
   const id = `wd-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   return saveWithRetry(user.id, (state) => {
-    const balance = asset === "NCTR" ? state.coins : state.honey;
+    const balance = asset === "NCTR" ? state.coins : asset === "HONEY" ? state.honey : (state.gram ?? 0);
     if (amount > balance) throw new Error("Amount exceeds your balance.");
     const reqs = state.withdrawalRequests ?? [];
     return {

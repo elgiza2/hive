@@ -37,7 +37,7 @@ export function ProfilePage() {
             {user?.username ? `@${user.username}` : "Telegram Mini App"}
           </p>
           <p className="mt-1 text-xs font-bold text-[#ffc700]">
-            {state.coins.toLocaleString()} NCTR · {state.honey.toLocaleString()} HONEY
+            {state.coins.toLocaleString()} NCTR · {state.honey.toLocaleString()} HONEY · {(state.gram ?? 0).toLocaleString()} GRAM
           </p>
           {state.welcomeClaimed && (
             <p className="mt-1 flex items-center gap-1 text-xs font-bold text-[#ffc700]">

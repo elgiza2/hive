@@ -3,8 +3,9 @@
  * Players earn NECTAR (NCTR) by foraging (daily sessions), opening honey
  * jars with petals, finishing missions, and inviting friends. NECTAR
  * converts to HONEY (the withdrawable unit) at the fixed rate of
- * 10 NCTR = 1 HONEY, then withdraws in TON. Pure functions so they can
- * be tested.
+ * 10 NCTR = 1 HONEY, and to GRAM at 10 NCTR = 1 GRAM (1 HONEY = 1 GRAM);
+ * GRAM is a second withdrawable unit, recorded for manual payout like
+ * HONEY. Pure functions so they can be tested.
  *
  * Server-owned rule (same as STONE): balances are owned by the server.
  * These client-side helpers are for the local/demo state only; the real
@@ -16,6 +17,8 @@ export const COIN_SYMBOL = "NCTR";
 export const COIN_NAME = "NECTAR";
 /** Withdrawable converted unit. */
 export const CONVERTED_SYMBOL = "HONEY";
+/** Second withdrawable unit: GRAM. 10 NCTR = 1 GRAM, 1 HONEY = 1 GRAM. */
+export const GRAM_SYMBOL = "GRAM";
 
 export const SESSION_MS = 2 * 60 * 60 * 1000; // one foraging session = 2h
 export const FREE_SESSION_REWARD = 0.5; // NCTR per free session (no hive upgrades)
@@ -64,6 +67,7 @@ export interface HiveState {
   attemptsDay?: string;
   coins: number; // in-game NCTR balance
   honey: number; // converted HONEY balance (withdrawable)
+  gram: number; // converted GRAM balance (withdrawable)
   sessionStartedAt: number | null;
   foragedToday: number;
   foragedDay: string; // YYYY-MM-DD the foragedToday counter belongs to
@@ -95,7 +99,7 @@ export interface HiveState {
 
 export interface WithdrawalRequest {
   id: string;
-  asset: "NCTR" | "HONEY";
+  asset: "NCTR" | "HONEY" | "GRAM";
   amount: number;
   address: string;
   status: "pending" | "paid" | "rejected";
@@ -105,6 +109,7 @@ export interface WithdrawalRequest {
 export const initialHiveState = (now = Date.now()): HiveState => ({
   coins: 0,
   honey: 0,
+  gram: 0,
   sessionStartedAt: null,
   foragedToday: 0,
   foragedDay: dayKey(now),
@@ -145,6 +150,27 @@ export const convertCoinsFixed = (state: HiveState, amount: number): HiveState =
   const honey = Math.floor((coins / CONVERT_NCTR_PER_HONEY) * 1e6) / 1e6;
   if (coins <= 0 || honey <= 0) return state;
   return { ...state, coins: round(state.coins - coins), honey: round(state.honey + honey) };
+};
+
+/** Fixed conversion rate into GRAM: 10 NCTR = 1 GRAM, 1 HONEY = 1 GRAM.
+ * GRAM is worth the same as HONEY (both withdrawable at the same value);
+ * it exists as a second withdrawable unit, not a new price. No live price
+ * feed: the fixed rates apply server and demo alike. */
+export const CONVERT_NCTR_PER_GRAM = 10;
+export const CONVERT_HONEY_PER_GRAM = 1;
+
+/** Convert `amount` of `source` (NCTR or HONEY) into GRAM at the fixed
+ * rate. Capped at the source balance; rejects 0/negative amounts and
+ * amounts too small to make any GRAM by returning the state unchanged. */
+export const convertToGram = (state: HiveState, amount: number, source: "NCTR" | "HONEY" = "NCTR"): HiveState => {
+  const available = source === "NCTR" ? state.coins : state.honey;
+  const spent = Math.min(amount, available);
+  const rate = source === "NCTR" ? CONVERT_NCTR_PER_GRAM : CONVERT_HONEY_PER_GRAM;
+  const gram = Math.floor((spent / rate) * 1e6) / 1e6;
+  if (spent <= 0 || gram <= 0) return state;
+  return source === "NCTR"
+    ? { ...state, coins: round(state.coins - spent), gram: round((state.gram ?? 0) + gram) }
+    : { ...state, honey: round(state.honey - spent), gram: round((state.gram ?? 0) + gram) };
 };
 
 /** Reward available for the next foraging session, limited by what's left of today's cap. */
@@ -245,15 +271,16 @@ export interface WithdrawalCheck {
 }
 
 export const checkWithdrawal = (input: {
-  balance: number; // Selected currency amount, NCTR or HONEY
-  asset?: typeof COIN_SYMBOL | "HONEY";
+  balance: number; // Selected currency amount, NCTR, HONEY or GRAM
+  asset?: typeof COIN_SYMBOL | "HONEY" | "GRAM";
   feePaid: boolean;
   referrals: number; // Qualified referrals only: an invited friend counts once their account is verified.
   purchasedBee?: boolean;
   adsWatched?: number;
 }): WithdrawalCheck => {
   const adsOk = (input.adsWatched ?? 0) >= WITHDRAWAL_ADS;
-  const balanceOk = Number.isFinite(input.balance) && (input.asset === "HONEY" ? input.balance > 0 : input.balance >= MIN_WITHDRAWAL);
+  // HONEY and GRAM need just a positive balance; NCTR keeps its 150 minimum.
+  const balanceOk = Number.isFinite(input.balance) && (input.asset === "HONEY" || input.asset === "GRAM" ? input.balance > 0 : input.balance >= MIN_WITHDRAWAL);
   // After the verification fee, owning a Bee is required before withdrawing.
   const beeOk = input.purchasedBee === true;
   const nextStep: WithdrawalStep = !input.feePaid

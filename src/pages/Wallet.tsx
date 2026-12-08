@@ -2,26 +2,31 @@ import { useState } from "react";
 import { ArrowLeftRight, Banknote, Play } from "lucide-react";
 import { TonConnectButton, useTonConnectUI } from "@tonconnect/ui-react";
 import { useHive } from "@/lib/state";
-import { checkWithdrawal, CONVERT_NCTR_PER_HONEY, WITHDRAWAL_ADS } from "@/lib/economy";
+import { checkWithdrawal, CONVERT_HONEY_PER_GRAM, CONVERT_NCTR_PER_GRAM, CONVERT_NCTR_PER_HONEY, WITHDRAWAL_ADS } from "@/lib/economy";
 import { HIVE_IMAGES } from "@/lib/hive-images";
 import { commentPayload, tonToNanoString } from "@/lib/ton";
 import { BigButton, PosterCard } from "@/components/primitives";
 
 export function WalletPage() {
-  const { state, mode, busy, config, createOrder, verifyPayment, convert, requestWithdrawal, watchAd } = useHive();
+  const { state, mode, busy, config, createOrder, verifyPayment, convert, convertToGram, requestWithdrawal, watchAd } = useHive();
   const [tonConnectUI] = useTonConnectUI();
   const [notice, setNotice] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [watchingAd, setWatchingAd] = useState(false);
   const [feeOrderId, setFeeOrderId] = useState<string | null>(null);
   const [convertAmount, setConvertAmount] = useState("");
+  const [gramConvertAmount, setGramConvertAmount] = useState("");
+  const [gramConvertSource, setGramConvertSource] = useState<"NCTR" | "HONEY">("NCTR");
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawAddress, setWithdrawAddress] = useState("");
-  const [withdrawAsset, setWithdrawAsset] = useState<"NCTR" | "HONEY">("NCTR");
+  const [withdrawAsset, setWithdrawAsset] = useState<"NCTR" | "HONEY" | "GRAM">("NCTR");
 
+  // The withdrawal check follows the SELECTED asset (NCTR needs 150;
+  // HONEY and GRAM need just a positive balance).
+  const withdrawBalance = withdrawAsset === "NCTR" ? state.coins : withdrawAsset === "HONEY" ? state.honey : (state.gram ?? 0);
   const check = checkWithdrawal({
-    balance: state.coins,
-    asset: "NCTR",
+    balance: withdrawBalance,
+    asset: withdrawAsset,
     feePaid: state.feePaid,
     referrals: state.referrals,
     purchasedBee: state.beePurchases.length > 0,
@@ -89,6 +94,16 @@ export function WalletPage() {
     await convert(amount);
   };
 
+  const doConvertToGram = async () => {
+    const amount = Number(gramConvertAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setNotice(`Enter a ${gramConvertSource} amount to convert to GRAM.`);
+      return;
+    }
+    setNotice(null);
+    await convertToGram(amount, gramConvertSource);
+  };
+
   const doWithdraw = async () => {
     const amount = Number(withdrawAmount);
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -108,6 +123,14 @@ export function WalletPage() {
   const convertPreview =
     Number.isFinite(convertNum) && convertNum > 0
       ? Math.floor((Math.min(convertNum, state.coins) / CONVERT_NCTR_PER_HONEY) * 1e6) / 1e6
+      : 0;
+
+  const gramConvertNum = Number(gramConvertAmount);
+  const gramConvertRate = gramConvertSource === "NCTR" ? CONVERT_NCTR_PER_GRAM : CONVERT_HONEY_PER_GRAM;
+  const gramConvertSourceBalance = gramConvertSource === "NCTR" ? state.coins : state.honey;
+  const gramConvertPreview =
+    Number.isFinite(gramConvertNum) && gramConvertNum > 0
+      ? Math.floor((Math.min(gramConvertNum, gramConvertSourceBalance) / gramConvertRate) * 1e6) / 1e6
       : 0;
 
   const busyAll = busy || paying;
@@ -177,7 +200,17 @@ export function WalletPage() {
             </p>
           </div>
         </div>
-        <p className="mt-5 text-sm text-muted-foreground">Fixed rate: 10 NCTR = 1 HONEY · convert, then withdraw in TON</p>
+        <div className="my-5 h-px bg-border" />
+        <div className="flex items-center gap-4">
+          <img src={HIVE_IMAGES.nectarCoin} alt="Gram coin" className="hive-art h-16 w-16 shrink-0 rounded-full object-cover" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ffc700]">Gram</p>
+            <p className="font-display mt-1 text-4xl leading-none text-[#ffc700]">
+              {(state.gram ?? 0).toLocaleString()} <span className="text-xl">GRAM</span>
+            </p>
+          </div>
+        </div>
+        <p className="mt-5 text-sm text-muted-foreground">Fixed rate: 10 NCTR = 1 HONEY = 1 GRAM · convert, then withdraw in TON</p>
       </PosterCard>
 
       {/* Fee — one big number, one big button. */}
@@ -259,6 +292,47 @@ export function WalletPage() {
         )}
       </PosterCard>
 
+      {/* Convert to GRAM — same fixed value as HONEY, second withdrawable unit. */}
+      <PosterCard className="p-6">
+        <div className="flex items-center gap-3">
+          <ArrowLeftRight size={24} className="text-[#ffc700]" />
+          <h2 className="font-display text-2xl leading-none">CONVERT → GRAM</h2>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Fixed rate: 10 NCTR = 1 GRAM · 1 HONEY = 1 GRAM · credited by the server. GRAM withdraws
+          like HONEY — any positive balance, no minimum.
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="flex gap-3">
+            <select
+              value={gramConvertSource}
+              onChange={(e) => setGramConvertSource(e.target.value as "NCTR" | "HONEY")}
+              className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
+            >
+              <option value="NCTR">NCTR</option>
+              <option value="HONEY">HONEY</option>
+            </select>
+            <input
+              type="number"
+              min={0}
+              inputMode="decimal"
+              value={gramConvertAmount}
+              onChange={(e) => setGramConvertAmount(e.target.value)}
+              placeholder={`Max ${gramConvertSourceBalance.toLocaleString()} ${gramConvertSource}`}
+              className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
+            />
+          </div>
+          <BigButton disabled={busyAll} onClick={() => void doConvertToGram()}>
+            Convert to GRAM
+          </BigButton>
+        </div>
+        {gramConvertPreview > 0 && (
+          <p className="mt-3 text-sm font-bold text-[#ffc700]">
+            You&apos;ll get ≈ {gramConvertPreview.toLocaleString()} GRAM
+          </p>
+        )}
+      </PosterCard>
+
       {/* Withdraw — stacked, roomy fields, one big action. */}
       <PosterCard className="p-6">
         <div className="flex items-center gap-3">
@@ -268,11 +342,12 @@ export function WalletPage() {
         <div className="mt-4 flex gap-3">
           <select
             value={withdrawAsset}
-            onChange={(e) => setWithdrawAsset(e.target.value as "NCTR" | "HONEY")}
+            onChange={(e) => setWithdrawAsset(e.target.value as "NCTR" | "HONEY" | "GRAM")}
             className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
           >
             <option value="NCTR">NCTR</option>
             <option value="HONEY">HONEY</option>
+            <option value="GRAM">GRAM</option>
           </select>
           <input
             type="number"

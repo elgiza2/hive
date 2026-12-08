@@ -12,8 +12,11 @@ own code), completely new idea, currency, and design.
   server-side only.
 - **Shop:** mystery petal pack 0.2 TON, petal pack 0.1 TON, forage boost
   0.5 TON, 9 collectible Bees (1–50 TON, +0.5 NCTR/session each).
-- **Wallet:** NCTR → HONEY conversion, withdrawal fee **0.5 TON**,
-  checklist fee → bee → ads → balance → ready.
+- **Wallet:** NCTR → HONEY conversion, NCTR/HONEY → GRAM conversion,
+  withdrawal fee **0.5 TON**, checklist fee → bee → ads → balance → ready.
+  GRAM is a second withdrawable unit (10 NCTR = 1 GRAM, 1 HONEY = 1 GRAM);
+  GRAM withdrawals are recorded as pending manual payout requests, like
+  HONEY — no automatic payout exists yet.
 - **Design:** Hamza's reference — near-black, bold diagonal sunset bands
   (orange → red → yellow), film grain, huge condensed type, white
   geometric flower mark (four rounded petals + dark circle + sparkle).
@@ -76,7 +79,8 @@ npm run build    # tsc + vite build
    out (from the merchant wallet) and by whom.
 
 NCTR → HONEY conversion is a fixed rate (10 NCTR = 1 HONEY) — no price
-feed needed. The $20 welcome gift is flat: 200 NCTR (= 20 HONEY),
+feed needed. GRAM conversion is the same fixed value: 10 NCTR = 1 GRAM,
+1 HONEY = 1 GRAM. The $20 welcome gift is flat: 200 NCTR (= 20 HONEY),
 granted server-side once on first load.
 
 ## Rules

@@ -3,6 +3,7 @@ import {
   claimSession,
   completeMission,
   convertCoinsFixed,
+  convertToGram,
   creditJarReward,
   grantDailyPetal,
   grantWelcomeGift,
@@ -81,9 +82,10 @@ interface HiveContextValue {
   openJar: (tier: JarTier) => Promise<JarOpenResult | null>;
   completeMission: (missionId: string, reward: number) => Promise<void>;
   convert: (amount: number) => Promise<void>;
+  convertToGram: (amount: number, source: "NCTR" | "HONEY") => Promise<void>;
   createOrder: (kind: string) => Promise<OrderQuote>;
   verifyPayment: (kind: string, orderId: string) => Promise<void>;
-  requestWithdrawal: (asset: "NCTR" | "HONEY", amount: number, address: string) => Promise<void>;
+  requestWithdrawal: (asset: "NCTR" | "HONEY" | "GRAM", amount: number, address: string) => Promise<void>;
   watchAd: () => Promise<void>;
 }
 
@@ -274,6 +276,18 @@ export function HiveProvider({ children }: { children: ReactNode }) {
     [mode, mutate],
   );
 
+  const convertToGramCb = useCallback(
+    async (amount: number, source: "NCTR" | "HONEY") => {
+      if (mode === "demo") {
+        // Demo hive is local-only: apply the same fixed GRAM rates as the server.
+        setState((s) => convertToGram(s, amount, source));
+        return;
+      }
+      await mutate((initData) => apiConvert(initData, amount, "GRAM", source));
+    },
+    [mode, mutate],
+  );
+
   const createOrder = useCallback(async (kind: string): Promise<OrderQuote> => {
     const initData = initDataRef.current;
     if (!initData) throw new HiveApiError("Open HIVE inside Telegram to pay for real.");
@@ -298,7 +312,7 @@ export function HiveProvider({ children }: { children: ReactNode }) {
   );
 
   const requestWithdrawal = useCallback(
-    async (asset: "NCTR" | "HONEY", amount: number, address: string) => {
+    async (asset: "NCTR" | "HONEY" | "GRAM", amount: number, address: string) => {
       if (mode === "demo") {
         setError("Withdrawals need your real hive — open HIVE inside Telegram.");
         return;
@@ -360,6 +374,7 @@ export function HiveProvider({ children }: { children: ReactNode }) {
       openJar,
       completeMission: completeMissionCb,
       convert,
+      convertToGram: convertToGramCb,
       createOrder,
       verifyPayment,
       requestWithdrawal,
@@ -368,7 +383,7 @@ export function HiveProvider({ children }: { children: ReactNode }) {
     [
       state, mode, loading, busy, error, config, refresh, dismissError,
       startForaging, claimForage, claimDailyPetal, openJar, completeMissionCb,
-      convert, createOrder, verifyPayment, requestWithdrawal, watchAd,
+      convert, convertToGramCb, createOrder, verifyPayment, requestWithdrawal, watchAd,
     ],
   );
 

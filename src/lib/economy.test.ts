@@ -4,6 +4,9 @@ import {
   claimAdView,
   claimSession,
   convertCoinsFixed,
+  convertToGram,
+  CONVERT_HONEY_PER_GRAM,
+  CONVERT_NCTR_PER_GRAM,
   CONVERT_NCTR_PER_HONEY,
   creditJarReward,
   grantDailyPetal,
@@ -151,6 +154,55 @@ describe("Adsgram-confirmed ad views", () => {
     expect(s.adsWatched).toBe(2);
     expect(s.adsPending).toBe(0);
     expect(checkWithdrawal({ balance: 200, feePaid: true, referrals: 0, purchasedBee: true, adsWatched: s.adsWatched }).nextStep).toBe("ready");
+  });
+});
+
+describe("fixed conversion into GRAM", () => {
+  it("converts NCTR → GRAM at 10 NCTR = 1 GRAM", () => {
+    expect(CONVERT_NCTR_PER_GRAM).toBe(10);
+    const s = { ...initialHiveState(), coins: 100 };
+    const converted = convertToGram(s, 50, "NCTR");
+    expect(converted.coins).toBe(50);
+    expect(converted.gram).toBe(5);
+    expect(convertToGram(s, 25, "NCTR").gram).toBe(2.5);
+    expect(convertToGram(s, 1, "NCTR").gram).toBe(0.1);
+    expect(converted.honey).toBe(0); // GRAM conversion never touches HONEY
+  });
+
+  it("converts HONEY → GRAM at 1 HONEY = 1 GRAM", () => {
+    expect(CONVERT_HONEY_PER_GRAM).toBe(1);
+    const s = { ...initialHiveState(), coins: 100, honey: 20 };
+    const converted = convertToGram(s, 5, "HONEY");
+    expect(converted.honey).toBe(15);
+    expect(converted.gram).toBe(5);
+    expect(converted.coins).toBe(100); // HONEY conversion never touches NCTR
+  });
+
+  it("caps at the source balance and rejects empty conversions", () => {
+    const s = { ...initialHiveState(), coins: 30, honey: 4 };
+    const capped = convertToGram(s, 100, "NCTR");
+    expect(capped.coins).toBe(0);
+    expect(capped.gram).toBe(3);
+    const cappedHoney = convertToGram(s, 100, "HONEY");
+    expect(cappedHoney.honey).toBe(0);
+    expect(cappedHoney.gram).toBe(4);
+    expect(convertToGram(s, 0, "NCTR")).toBe(s);
+    expect(convertToGram(s, -5, "HONEY")).toBe(s);
+    const empty = initialHiveState();
+    expect(empty.gram).toBe(0);
+    expect(convertToGram(empty, 10, "NCTR")).toBe(empty);
+    expect(convertToGram(empty, 10, "HONEY")).toBe(empty);
+  });
+
+  it("treats GRAM like HONEY for withdrawal: any positive balance is enough", () => {
+    const base = { feePaid: true, referrals: 0, purchasedBee: true, adsWatched: 2 };
+    expect(checkWithdrawal({ ...base, asset: "GRAM", balance: 5 }).nextStep).toBe("ready");
+    expect(checkWithdrawal({ ...base, asset: "GRAM", balance: 5 }).allowed).toBe(true);
+    expect(checkWithdrawal({ ...base, asset: "GRAM", balance: 0 }).nextStep).toBe("balance");
+    expect(checkWithdrawal({ ...base, asset: "GRAM", balance: 0 }).allowed).toBe(false);
+    // NCTR still keeps its 150 minimum.
+    expect(checkWithdrawal({ ...base, asset: "NCTR", balance: 100 }).nextStep).toBe("balance");
+    expect(checkWithdrawal({ ...base, asset: "NCTR", balance: 150 }).nextStep).toBe("ready");
   });
 });
 

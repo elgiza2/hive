@@ -85,8 +85,8 @@ export const apiOpenJar = (initData: string, jar: JarTier) =>
 export const apiCompleteMission = (initData: string, missionId: string) =>
   post<{ state: HiveState }>("/api/hive-mission", { initData, missionId });
 
-export const apiConvert = (initData: string, amount: number) =>
-  post<{ state: HiveState }>("/api/hive-convert", { initData, amount });
+export const apiConvert = (initData: string, amount: number, target: "HONEY" | "GRAM" = "HONEY", source: "NCTR" | "HONEY" = "NCTR") =>
+  post<{ state: HiveState }>("/api/hive-convert", { initData, amount, target, source });
 
 export const apiCreateOrder = (initData: string, kind: string) =>
   post<OrderQuote>("/api/hive-pay", { initData, kind });
@@ -94,7 +94,7 @@ export const apiCreateOrder = (initData: string, kind: string) =>
 export const apiVerifyPayment = (initData: string, kind: string, orderId: string) =>
   post<{ state: HiveState }>("/api/hive-verify-payment", { initData, kind, orderId });
 
-export const apiWithdrawRequest = (initData: string, asset: "NCTR" | "HONEY", amount: number, address: string) =>
+export const apiWithdrawRequest = (initData: string, asset: "NCTR" | "HONEY" | "GRAM", amount: number, address: string) =>
   post<{ state: HiveState }>("/api/hive-withdraw-request", { initData, asset, amount, address });
 
 export const apiWatchAd = (initData: string) =>
