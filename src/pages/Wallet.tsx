@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeftRight, Banknote, Hexagon, Landmark } from "lucide-react";
+import { ArrowLeftRight, Banknote } from "lucide-react";
 import { TonConnectButton, useTonConnectUI } from "@tonconnect/ui-react";
 import { useHive } from "@/lib/state";
 import { checkWithdrawal } from "@/lib/economy";
@@ -106,55 +106,70 @@ export function WalletPage() {
   const busyAll = busy || paying;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section>
-        <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE / VAULT</p>
-        <h1 className="font-display mt-1 text-4xl leading-none text-[#fff6e0]">YOUR HONEY VAULT</h1>
-        <div className="mt-3">
-          <TonConnectButton />
+    <div className="flex flex-col gap-6">
+      {/* Hero — one big royal honey jar, one clear idea. */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#ffc700]/30 shadow-[0_16px_48px_rgb(255_107_26/0.25)]">
+        <img
+          src={HIVE_IMAGES.jarRoyal}
+          alt="A royal glass jar glowing with golden honey"
+          className="aspect-[4/3] w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE / VAULT</p>
+          <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">
+            YOUR HONEY
+            <br />
+            <span className="text-[#ffc700]">VAULT.</span>
+          </h1>
+          <p className="mt-2 max-w-[300px] text-sm text-[#fff6e0]/85">
+            Your NECTAR and HONEY, kept safe. Convert, then take it home.
+          </p>
         </div>
       </section>
 
-      {notice && (
-        <p className="rounded-2xl border border-[#ffc700]/40 bg-[#ffc700]/10 p-3 text-sm font-bold text-[#ffc700]">{notice}</p>
-      )}
-
-      {/* Membership card */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#ffc700]/40 bg-gradient-to-br from-[#1a1512] via-[#2a1c0e] to-[#0e0c0a] p-5">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <Landmark size={20} className="text-[#ffc700]" />
-            <span className="font-display text-xl">HIVE MEMBER</span>
-          </span>
-          <img src={HIVE_IMAGES.queenBee} alt="Queen bee" className="h-12 w-12 rounded-full object-cover" />
-        </div>
-        <div className="mt-5 flex items-end justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">NECTAR balance</p>
-            <p className="font-display text-4xl text-[#fff6e0]">
-              {state.coins.toLocaleString()} <span className="text-lg text-[#ffc700]">NCTR</span>
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Honey</p>
-            <p className="font-display text-2xl text-[#ffc700]">{state.honey.toLocaleString()} HONEY</p>
-          </div>
-        </div>
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Hexagon size={13} className="text-[#ff6b1a]" /> 1 NCTR ≈ live market rate · convert, then withdraw in TON
-        </p>
+      <div>
+        <TonConnectButton />
       </div>
 
-      {/* Fee card — the fee is the hero */}
-      <PosterCard className="border-[#ffc700]/40">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffc700]">Withdrawal fee</p>
-        <p className="font-display mt-1 text-5xl text-[#fff6e0]">
-          0.5 <span className="text-2xl text-[#ffc700]">TON</span>
+      {notice && (
+        <p className="rounded-2xl border border-[#ffc700]/40 bg-[#ffc700]/10 p-4 text-sm font-bold text-[#ffc700]">{notice}</p>
+      )}
+
+      {/* Balances — two big, readable rows. No cramped side-by-side numbers. */}
+      <PosterCard className="p-6">
+        <div className="flex items-center gap-4">
+          <img src={HIVE_IMAGES.nectarCoin} alt="Nectar coin" className="h-16 w-16 shrink-0 rounded-full object-cover" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ffc700]">Nectar balance</p>
+            <p className="font-display mt-1 text-5xl leading-none text-[#fff6e0]">
+              {state.coins.toLocaleString()} <span className="text-2xl text-[#ffc700]">NCTR</span>
+            </p>
+          </div>
+        </div>
+        <div className="my-5 h-px bg-border" />
+        <div className="flex items-center gap-4">
+          <img src={HIVE_IMAGES.jarRoyal} alt="Honey jar" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ffc700]">Honey</p>
+            <p className="font-display mt-1 text-4xl leading-none text-[#ffc700]">
+              {state.honey.toLocaleString()} <span className="text-xl">HONEY</span>
+            </p>
+          </div>
+        </div>
+        <p className="mt-5 text-sm text-muted-foreground">1 NCTR ≈ live market rate · convert, then withdraw in TON</p>
+      </PosterCard>
+
+      {/* Fee — one big number, one big button. */}
+      <PosterCard className="border-[#ffc700]/40 p-6">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ffc700]">Withdrawal fee</p>
+        <p className="font-display mt-2 text-6xl leading-none text-[#fff6e0]">
+          0.5 <span className="text-3xl text-[#ffc700]">TON</span>
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           One-time verification fee. Pay it once and the vault opens for every future withdrawal.
         </p>
-        <div className="mt-4">
+        <div className="mt-5">
           {state.feePaid ? (
             <BigButton variant="ghost" disabled>
               Fee paid ✓
@@ -165,21 +180,21 @@ export function WalletPage() {
             </BigButton>
           )}
           {feeOrderId && (
-            <BigButton variant="ghost" className="mt-2" disabled={busyAll} onClick={() => void verifyFee()}>
+            <BigButton variant="ghost" className="mt-3" disabled={busyAll} onClick={() => void verifyFee()}>
               Verify fee payment
             </BigButton>
           )}
         </div>
       </PosterCard>
 
-      {/* Convert */}
-      <PosterCard>
-        <div className="flex items-center gap-2">
-          <ArrowLeftRight size={20} className="text-[#ffc700]" />
-          <h2 className="font-display text-xl">CONVERT NCTR → HONEY</h2>
+      {/* Convert — roomy input, one clear action. */}
+      <PosterCard className="p-6">
+        <div className="flex items-center gap-3">
+          <ArrowLeftRight size={24} className="text-[#ffc700]" />
+          <h2 className="font-display text-2xl leading-none">CONVERT NCTR → HONEY</h2>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">Conversion uses live prices and is credited by the server.</p>
-        <div className="mt-3 flex gap-2">
+        <p className="mt-2 text-sm text-muted-foreground">Conversion uses live prices and is credited by the server.</p>
+        <div className="mt-4 flex gap-3">
           <input
             type="number"
             min={0}
@@ -187,28 +202,28 @@ export function WalletPage() {
             value={convertAmount}
             onChange={(e) => setConvertAmount(e.target.value)}
             placeholder={`Max ${state.coins.toLocaleString()} NCTR`}
-            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
           />
-          <BigButton className="w-auto px-4" disabled={busyAll} onClick={() => void doConvert()}>
+          <BigButton className="w-auto px-5" disabled={busyAll} onClick={() => void doConvert()}>
             Convert
           </BigButton>
         </div>
       </PosterCard>
 
-      {/* Withdraw */}
-      <PosterCard>
-        <div className="flex items-center gap-2">
-          <Banknote size={20} className="text-[#ffc700]" />
-          <h2 className="font-display text-xl">WITHDRAW</h2>
+      {/* Withdraw — stacked, roomy fields, one big action. */}
+      <PosterCard className="p-6">
+        <div className="flex items-center gap-3">
+          <Banknote size={24} className="text-[#ffc700]" />
+          <h2 className="font-display text-2xl leading-none">WITHDRAW</h2>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Withdrawals are paid out manually by the HIVE team after review — no instant payout is guaranteed.
         </p>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-4 flex gap-3">
           <select
             value={withdrawAsset}
             onChange={(e) => setWithdrawAsset(e.target.value as "NCTR" | "HONEY")}
-            className="rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+            className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
           >
             <option value="NCTR">NCTR</option>
             <option value="HONEY">HONEY</option>
@@ -220,7 +235,7 @@ export function WalletPage() {
             value={withdrawAmount}
             onChange={(e) => setWithdrawAmount(e.target.value)}
             placeholder="Amount"
-            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
           />
         </div>
         <input
@@ -228,22 +243,21 @@ export function WalletPage() {
           value={withdrawAddress}
           onChange={(e) => setWithdrawAddress(e.target.value)}
           placeholder="Your TON wallet address (UQ…)"
-          className="mt-2 w-full rounded-2xl border border-border bg-secondary px-3 py-2 text-sm outline-none"
+          className="mt-3 w-full rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
         />
-        <BigButton className="mt-3" disabled={busyAll || !check.allowed} onClick={() => void doWithdraw()}>
+        <BigButton className="mt-4" disabled={busyAll || !check.allowed} onClick={() => void doWithdraw()}>
           Request withdrawal
         </BigButton>
         {(state.withdrawalRequests ?? []).length > 0 && (
-          <div className="mt-3 flex flex-col gap-2">
+          <div className="mt-4 flex flex-col gap-2">
             {(state.withdrawalRequests ?? []).map((r) => (
-              <p key={r.id} className="rounded-xl bg-secondary p-2 text-xs">
+              <p key={r.id} className="rounded-2xl bg-secondary p-3 text-sm">
                 {r.amount} {r.asset} → {r.address.slice(0, 10)}… · {r.status}
               </p>
             ))}
           </div>
         )}
       </PosterCard>
-
     </div>
   );
 }

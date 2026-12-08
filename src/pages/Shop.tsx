@@ -94,10 +94,6 @@ export function ShopPage() {
       <section>
         <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE / SHOP</p>
         <h1 className="font-display mt-1 text-4xl leading-none text-[#fff6e0]">STOCK THE HIVE</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Petal packs, forage boosts and collectible bees — paid in TON. The server freezes each order amount and
-          verifies the payment on-chain before anything is granted.
-        </p>
         <div className="mt-3">
           <TonConnectButton />
         </div>

@@ -65,18 +65,23 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Foraging — the worker bee, big and unmistakable, with the session ring. */}
-      <PosterCard className="flex flex-col items-center py-6">
-        <Ring progress={running ? progress : 0}>
-          <img src={HIVE_IMAGES.workerBee} alt="Worker bee" className="h-28 w-28 rounded-full object-cover" />
-          <span className="font-display mt-1 text-3xl text-[#fff6e0]">
-            {state.coins.toLocaleString()}
-            <span className="ml-1 text-base text-[#ffc700]">NCTR</span>
-          </span>
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-            {running ? `Foraging · ${formatRemaining(remaining)}` : "Bees are resting"}
-          </span>
-        </Ring>
+      {/* Foraging — big worker bee, big reward, one big button. */}
+      <PosterCard className="flex flex-col items-center px-6 py-8">
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#ffc700]">START FORAGING</p>
+        <p className="font-display mt-1 text-center text-3xl leading-none">FEED YOUR BEES, EARN NCTR</p>
+        <div className="mt-5">
+          <Ring progress={running ? progress : 0} size={260} stroke={14}>
+            <img src={HIVE_IMAGES.workerBee} alt="Worker bee" className="h-32 w-32 rounded-full object-cover" />
+            <span className="font-display mt-1 text-4xl text-[#fff6e0]">
+              {state.coins.toLocaleString()}
+              <span className="ml-1 text-lg text-[#ffc700]">NCTR</span>
+            </span>
+            <span className="text-sm font-bold text-muted-foreground">
+              {running ? `Foraging · ${formatRemaining(remaining)}` : "Bees are resting"}
+            </span>
+          </Ring>
+        </div>
+        <p className="font-display mt-4 text-3xl text-[#ffc700]">+{reward} NCTR</p>
         <div className="mt-4 w-full">
           {running ? (
             <BigButton onClick={() => void claimForage()} disabled={progress < 1 || busy || loading}>
@@ -87,7 +92,7 @@ export function HomePage() {
               <Timer size={18} /> Start foraging · +{reward} NCTR
             </BigButton>
           )}
-          <p className="mt-2 text-center text-xs text-muted-foreground">
+          <p className="mt-3 text-center text-sm text-muted-foreground">
             Foraged today: {state.foragedToday} NCTR · Daily cap 2.5 NCTR free
           </p>
         </div>
