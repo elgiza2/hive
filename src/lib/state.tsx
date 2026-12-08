@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   claimSession,
   completeMission,
+  convertCoinsFixed,
   creditJarReward,
   grantDailyPetal,
   initialHiveState,
@@ -259,7 +260,8 @@ export function HiveProvider({ children }: { children: ReactNode }) {
   const convert = useCallback(
     async (amount: number) => {
       if (mode === "demo") {
-        setError("Conversion needs the live price feed — open HIVE inside Telegram.");
+        // Demo hive is local-only: apply the same fixed 10:1 rate as the server.
+        setState((s) => convertCoinsFixed(s, amount));
         return;
       }
       await mutate((initData) => apiConvert(initData, amount));

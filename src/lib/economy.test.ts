@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   checkWithdrawal,
   claimSession,
+  convertCoinsFixed,
+  CONVERT_NCTR_PER_HONEY,
   creditJarReward,
   grantDailyPetal,
   initialHiveState,
@@ -72,6 +74,29 @@ describe("jar daily cap", () => {
     expect(s1.jarsOpenedToday).toBe(1);
     const s2 = recordJarOpened(s1, day2);
     expect(s2.jarsOpenedToday).toBe(1); // new day resets the counter
+  });
+});
+
+describe("fixed NCTR → HONEY conversion", () => {
+  it("converts at 10 NCTR = 1 HONEY", () => {
+    expect(CONVERT_NCTR_PER_HONEY).toBe(10);
+    const s = { ...initialHiveState(), coins: 100 };
+    const converted = convertCoinsFixed(s, 50);
+    expect(converted.coins).toBe(50);
+    expect(converted.honey).toBe(5);
+    expect(convertCoinsFixed(s, 25).honey).toBe(2.5);
+    expect(convertCoinsFixed(s, 1).honey).toBe(0.1);
+  });
+
+  it("caps at the balance and rejects empty conversions", () => {
+    const s = { ...initialHiveState(), coins: 30 };
+    const capped = convertCoinsFixed(s, 100);
+    expect(capped.coins).toBe(0);
+    expect(capped.honey).toBe(3);
+    expect(convertCoinsFixed(s, 0)).toBe(s);
+    expect(convertCoinsFixed(s, -5)).toBe(s);
+    const empty = { ...initialHiveState(), coins: 0 };
+    expect(convertCoinsFixed(empty, 10)).toBe(empty);
   });
 });
 

@@ -1,4 +1,4 @@
-/** POST /api/hive-convert — convert NCTR → HONEY at live prices (fails closed without a price feed). */
+/** POST /api/hive-convert — convert NCTR → HONEY at the fixed rate of 10 NCTR = 1 HONEY. */
 import { hiveHandler, requireInitData } from "./_lib.js";
 import { convertServer } from "../src/server/player.server.js";
 

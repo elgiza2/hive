@@ -8,7 +8,7 @@
  */
 import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server.js";
 import {
-  convertCoins,
+  convertCoinsFixed,
   dayKey,
   initialHiveState,
   roundCoins,
@@ -84,15 +84,16 @@ export async function completeMissionServer(initData: string, missionId: string)
 }
 
 /**
- * Convert NCTR → HONEY. There is no live price feed yet, so conversion
- * fails closed instead of inventing a rate.
+ * Convert NCTR → HONEY at the fixed rate of 10 NCTR = 1 HONEY. There is
+ * no live price feed yet, so the fixed rate applies instead of failing
+ * closed or inventing a market price.
  */
 export async function convertServer(initData: string, amount: number) {
   const user = await telegramIdentity(initData);
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Invalid amount.");
   return saveWithRetry(user.id, (state) => {
-    const next = convertCoins(state, amount, null, null);
-    if (next === state) throw new Error("Live prices are not available yet — conversion opens with the price feed.");
+    const next = convertCoinsFixed(state, amount);
+    if (next === state) throw new Error("Not enough NCTR to convert.");
     return next;
   });
 }

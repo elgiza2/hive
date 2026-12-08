@@ -29,7 +29,7 @@ export function ProfilePage() {
       </section>
 
       <PosterCard className="flex items-center gap-4">
-        <img src={HIVE_IMAGES.heroBee} alt="Your bee" className="h-16 w-16 rounded-full object-cover" />
+        <img src={HIVE_IMAGES.heroBee} alt="Your bee" className="hive-art h-16 w-16 rounded-full object-cover" />
         <div>
           <p className="font-display text-2xl leading-none">{user?.first_name ?? "Beekeeper"}</p>
           <p className="mt-1 text-xs text-muted-foreground">

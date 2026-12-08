@@ -151,7 +151,7 @@ export function ShopPage() {
                 <img
                   src={BEE_IMGS[i % BEE_IMGS.length]}
                   alt={bee.name}
-                  className="aspect-square w-full object-cover"
+                  className="hive-art hive-art-fade aspect-square w-full object-cover"
                 />
                 <div className="p-3">
                   <p className="font-display text-base leading-none">{bee.name}</p>

@@ -36,12 +36,12 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Hero — one big bee, one clear idea: warm honey-gold light on dark. */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#ffc700]/30 shadow-[0_16px_48px_rgb(255_107_26/0.25)]">
+      {/* Hero — one big bee, one clear idea: warm honey-gold light on dark. The art blends into the page (no box, no edge). */}
+      <section className="relative">
         <img
           src={HIVE_IMAGES.heroBee}
           alt="A honey bee glowing in warm golden light"
-          className="aspect-[4/3] w-full object-cover"
+          className="hive-art aspect-[4/3] w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5">
@@ -57,7 +57,7 @@ export function HomePage() {
             Send your bees out to the flowers. Every session brings home NECTAR.
           </p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#ffc700]/50 bg-[#0e0c0a]/80 px-3 py-1.5 backdrop-blur">
-            <img src={HIVE_IMAGES.nectarCoin} alt="" className="h-6 w-6 rounded-full object-cover" />
+            <img src={HIVE_IMAGES.nectarCoin} alt="" className="hive-art h-6 w-6 rounded-full object-cover" />
             <span className="font-display text-lg leading-none text-[#fff6e0]">
               {state.coins.toLocaleString()} <span className="text-sm text-[#ffc700]">NCTR</span>
             </span>
@@ -71,7 +71,7 @@ export function HomePage() {
         <p className="font-display mt-1 text-center text-3xl leading-none">FEED YOUR BEES, EARN NCTR</p>
         <div className="mt-5">
           <Ring progress={running ? progress : 0} size={260} stroke={14}>
-            <img src={HIVE_IMAGES.workerBee} alt="Worker bee" className="h-32 w-32 rounded-full object-cover" />
+            <img src={HIVE_IMAGES.workerBee} alt="Worker bee" className="hive-art h-32 w-32 rounded-full object-cover" />
             <span className="font-display mt-1 text-4xl text-[#fff6e0]">
               {state.coins.toLocaleString()}
               <span className="ml-1 text-lg text-[#ffc700]">NCTR</span>
@@ -128,7 +128,7 @@ export function HomePage() {
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {BEES.map((b) => (
             <Link key={b.name} to="/shop" className="w-44 shrink-0 overflow-hidden rounded-3xl border border-border bg-card">
-              <img src={b.img} alt={b.name} className="aspect-square w-full object-cover" />
+              <img src={b.img} alt={b.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
               <div className="p-3">
                 <p className="font-display text-xl leading-none">{b.name}</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{b.tag}</p>
@@ -149,7 +149,7 @@ export function HomePage() {
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {JARS.map((j) => (
             <Link key={j.name} to="/jars" className="w-44 shrink-0 overflow-hidden rounded-3xl border border-[#ffc700]/30 bg-card">
-              <img src={j.img} alt={j.name} className="aspect-square w-full object-cover" />
+              <img src={j.img} alt={j.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
               <div className="p-3">
                 <p className="font-display text-xl leading-none">{j.name}</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{j.tag}</p>
@@ -170,7 +170,7 @@ export function HomePage() {
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {BEES.map((b) => (
             <div key={b.name} className="w-36 shrink-0 overflow-hidden rounded-3xl border border-border bg-card">
-              <img src={b.img} alt={b.name} className="aspect-square w-full object-cover" />
+              <img src={b.img} alt={b.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
               <div className="p-3">
                 <p className="font-display text-lg leading-none">{b.name}</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{b.tag}</p>

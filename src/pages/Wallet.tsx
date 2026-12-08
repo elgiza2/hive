@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowLeftRight, Banknote } from "lucide-react";
 import { TonConnectButton, useTonConnectUI } from "@tonconnect/ui-react";
 import { useHive } from "@/lib/state";
-import { checkWithdrawal } from "@/lib/economy";
+import { checkWithdrawal, CONVERT_NCTR_PER_HONEY } from "@/lib/economy";
 import { HIVE_IMAGES } from "@/lib/hive-images";
 import { commentPayload, tonToNanoString } from "@/lib/ton";
 import { BigButton, PosterCard } from "@/components/primitives";
@@ -103,16 +103,22 @@ export function WalletPage() {
     setNotice("Withdrawal request recorded — payouts are processed manually by the HIVE team after review.");
   };
 
+  const convertNum = Number(convertAmount);
+  const convertPreview =
+    Number.isFinite(convertNum) && convertNum > 0
+      ? Math.floor((Math.min(convertNum, state.coins) / CONVERT_NCTR_PER_HONEY) * 1e6) / 1e6
+      : 0;
+
   const busyAll = busy || paying;
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Hero — one big royal honey jar, one clear idea. */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#ffc700]/30 shadow-[0_16px_48px_rgb(255_107_26/0.25)]">
+      {/* Hero — one big royal honey jar, one clear idea. The art blends into the page (no box, no edge). */}
+      <section className="relative">
         <img
           src={HIVE_IMAGES.jarRoyal}
           alt="A royal glass jar glowing with golden honey"
-          className="aspect-[4/3] w-full object-cover"
+          className="hive-art aspect-[4/3] w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5">
@@ -139,7 +145,7 @@ export function WalletPage() {
       {/* Balances — two big, readable rows. No cramped side-by-side numbers. */}
       <PosterCard className="p-6">
         <div className="flex items-center gap-4">
-          <img src={HIVE_IMAGES.nectarCoin} alt="Nectar coin" className="h-16 w-16 shrink-0 rounded-full object-cover" />
+          <img src={HIVE_IMAGES.nectarCoin} alt="Nectar coin" className="hive-art h-16 w-16 shrink-0 rounded-full object-cover" />
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ffc700]">Nectar balance</p>
             <p className="font-display mt-1 text-5xl leading-none text-[#fff6e0]">
@@ -149,7 +155,7 @@ export function WalletPage() {
         </div>
         <div className="my-5 h-px bg-border" />
         <div className="flex items-center gap-4">
-          <img src={HIVE_IMAGES.jarRoyal} alt="Honey jar" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
+          <img src={HIVE_IMAGES.jarRoyal} alt="Honey jar" className="hive-art hive-art-fade h-16 w-16 shrink-0 object-cover" />
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ffc700]">Honey</p>
             <p className="font-display mt-1 text-4xl leading-none text-[#ffc700]">
@@ -157,7 +163,7 @@ export function WalletPage() {
             </p>
           </div>
         </div>
-        <p className="mt-5 text-sm text-muted-foreground">1 NCTR ≈ live market rate · convert, then withdraw in TON</p>
+        <p className="mt-5 text-sm text-muted-foreground">Fixed rate: 10 NCTR = 1 HONEY · convert, then withdraw in TON</p>
       </PosterCard>
 
       {/* Fee — one big number, one big button. */}
@@ -193,8 +199,10 @@ export function WalletPage() {
           <ArrowLeftRight size={24} className="text-[#ffc700]" />
           <h2 className="font-display text-2xl leading-none">CONVERT NCTR → HONEY</h2>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">Conversion uses live prices and is credited by the server.</p>
-        <div className="mt-4 flex gap-3">
+        <p className="mt-2 text-sm text-muted-foreground">
+          Fixed rate: 10 NCTR = 1 HONEY · credited by the server.
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
           <input
             type="number"
             min={0}
@@ -202,12 +210,17 @@ export function WalletPage() {
             value={convertAmount}
             onChange={(e) => setConvertAmount(e.target.value)}
             placeholder={`Max ${state.coins.toLocaleString()} NCTR`}
-            className="min-w-0 flex-1 rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
+            className="w-full rounded-2xl border border-border bg-secondary px-4 py-3.5 text-base outline-none"
           />
-          <BigButton className="w-auto px-5" disabled={busyAll} onClick={() => void doConvert()}>
+          <BigButton disabled={busyAll} onClick={() => void doConvert()}>
             Convert
           </BigButton>
         </div>
+        {convertPreview > 0 && (
+          <p className="mt-3 text-sm font-bold text-[#ffc700]">
+            You&apos;ll get ≈ {convertPreview.toLocaleString()} HONEY
+          </p>
+        )}
       </PosterCard>
 
       {/* Withdraw — stacked, roomy fields, one big action. */}
@@ -216,9 +229,6 @@ export function WalletPage() {
           <Banknote size={24} className="text-[#ffc700]" />
           <h2 className="font-display text-2xl leading-none">WITHDRAW</h2>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Withdrawals are paid out manually by the HIVE team after review — no instant payout is guaranteed.
-        </p>
         <div className="mt-4 flex gap-3">
           <select
             value={withdrawAsset}

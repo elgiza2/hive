@@ -2,8 +2,9 @@
  * HIVE core economy — the bee-world mirror of STONE's mining.ts.
  * Players earn NECTAR (NCTR) by foraging (daily sessions), opening honey
  * jars with petals, finishing missions, and inviting friends. NECTAR
- * converts to HONEY (the withdrawable unit) at live prices, then withdraws
- * in TON. Pure functions so they can be tested.
+ * converts to HONEY (the withdrawable unit) at the fixed rate of
+ * 10 NCTR = 1 HONEY, then withdraws in TON. Pure functions so they can
+ * be tested.
  *
  * Server-owned rule (same as STONE): balances are owned by the server.
  * These client-side helpers are for the local/demo state only; the real
@@ -165,6 +166,21 @@ export const usdToCoins = (usd: number, coinUsd: number | null) =>
 /** NCTR → HONEY at live prices of both. */
 export const coinsToHoney = (coins: number, coinUsd: number | null, honeyUsd: number | null) =>
   coinUsd && honeyUsd && coinUsd > 0 && honeyUsd > 0 ? Math.floor(((coins * coinUsd) / honeyUsd) * 1e6) / 1e6 : 0;
+
+/**
+ * Fixed conversion rate: 10 NCTR = 1 HONEY. There is no live price feed
+ * yet, so conversion uses this fixed rate (server and demo alike) instead
+ * of failing closed or inventing a market price.
+ */
+export const CONVERT_NCTR_PER_HONEY = 10;
+
+/** Convert `amount` NCTR into HONEY at the fixed 10:1 rate. */
+export const convertCoinsFixed = (state: HiveState, amount: number): HiveState => {
+  const coins = Math.min(amount, state.coins);
+  const honey = Math.floor((coins / CONVERT_NCTR_PER_HONEY) * 1e6) / 1e6;
+  if (coins <= 0 || honey <= 0) return state;
+  return { ...state, coins: round(state.coins - coins), honey: round(state.honey + honey) };
+};
 
 /** Reward available for the next foraging session, limited by what's left of today's cap. */
 export const nextSessionReward = (state: HiveState, now = Date.now()) => {

@@ -76,6 +76,31 @@ body {
   letter-spacing: 0.01em;
 }
 
+/*
+ * Art images ship with baked-in dark backgrounds (the generator cannot
+ * output transparency). Screen-blend them onto the near-black page so the
+ * bee / jar / coin reads as a floating cutout — no visible box, no edge.
+ * Dark pixels blend away into the background; only the bright subject
+ * and its warm glow stay visible.
+ */
+.hive-art {
+  mix-blend-mode: screen;
+}
+
+/*
+ * Rim fade for small / card art: the baked background is a touch lighter
+ * than the card behind it, so screen blend alone still leaves a faint
+ * square. Fading the rim to transparent removes the last visible edge;
+ * the subject (always centered) stays fully solid. Verified against a
+ * side-by-side blend test: screen alone and brightness tweaks still show
+ * the box; this fade (and a circle crop, where the design is circular)
+ * does not.
+ */
+.hive-art-fade {
+  -webkit-mask-image: radial-gradient(ellipse 100% 100% at 50% 50%, #000 45%, transparent 62%);
+  mask-image: radial-gradient(ellipse 100% 100% at 50% 50%, #000 45%, transparent 62%);
+}
+
 /* Diagonal sunset bands — the reference's signature background. */
 .hive-sunset {
   background:

@@ -86,7 +86,7 @@ export function JarsPage() {
           {JAR_TIERS.map((tier) => (
             <article key={tier.tier} className="w-[86%] shrink-0 snap-center overflow-hidden rounded-3xl border border-border bg-card">
               <div className={opening === tier.tier ? "jar-shake jar-glow" : ""}>
-                <img src={JAR_IMAGES[tier.tier]} alt={tier.name} className="aspect-[4/3] w-full object-cover" />
+                <img src={JAR_IMAGES[tier.tier]} alt={tier.name} className="hive-art hive-art-fade aspect-[4/3] w-full object-cover" />
               </div>
               <div className="p-4">
                 <div className="flex items-center justify-between">
@@ -145,7 +145,7 @@ export function JarsPage() {
       <HiveSheet open={reveal != null} onClose={() => setReveal(null)}>
         {reveal && (
           <div className="jar-burst text-center">
-            <img src={JAR_IMAGES[reveal.jar]} alt="Opened jar" className="mx-auto aspect-[4/3] w-56 rounded-2xl object-cover" />
+            <img src={JAR_IMAGES[reveal.jar]} alt="Opened jar" className="hive-art hive-art-fade mx-auto aspect-[4/3] w-56 object-cover" />
             <p
               className="mt-3 inline-block rounded-md px-3 py-1 text-xs font-black uppercase tracking-widest"
               style={{ backgroundColor: `${RARITY_COLOR[reveal.rarity]}22`, color: RARITY_COLOR[reveal.rarity] }}
