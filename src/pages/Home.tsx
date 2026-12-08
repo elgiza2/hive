@@ -36,32 +36,32 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Hero — one big bee, one clear idea: warm honey-gold light on dark. The art blends into the page (no box, no edge). */}
-      <section className="relative">
+      {/* Hero — the bee floats on the page background. No image box, no
+          crop, no dark gradient overlay: the old 4:3 banner + overlay read
+          as a dark rectangle with a sharp bottom edge even though the
+          pixels are transparent. Headline lives below the art, in flow. */}
+      <section className="flex flex-col items-center pt-2 text-center">
         <img
           src={HIVE_IMAGES.heroBee}
           alt="A honey bee glowing in warm golden light"
-          className="hive-art hive-art-edge aspect-[4/3] w-full object-cover"
+          className="hive-art hive-float w-full max-w-[320px]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE — NECTAR · VOL. 01</p>
-          <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">
-            FORAGE.
-            <br />
-            GATHER.
-            <br />
-            <span className="text-[#ffc700]">SHINE.</span>
-          </h1>
-          <p className="mt-2 max-w-[300px] text-sm text-[#fff6e0]/85">
-            Send your bees out to the flowers. Every session brings home NECTAR.
-          </p>
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#ffc700]/50 bg-[#0e0c0a]/80 px-3 py-1.5 backdrop-blur">
-            <img src={HIVE_IMAGES.nectarCoin} alt="" className="hive-art h-6 w-6 rounded-full object-cover" />
-            <span className="font-display text-lg leading-none text-[#fff6e0]">
-              {state.coins.toLocaleString()} <span className="text-sm text-[#ffc700]">NCTR</span>
-            </span>
-          </div>
+        <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE — NECTAR · VOL. 01</p>
+        <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">
+          FORAGE.
+          <br />
+          GATHER.
+          <br />
+          <span className="text-[#ffc700]">SHINE.</span>
+        </h1>
+        <p className="mt-2 max-w-[300px] text-sm text-[#fff6e0]/85">
+          Send your bees out to the flowers. Every session brings home NECTAR.
+        </p>
+        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#ffc700]/50 bg-[#0e0c0a]/80 px-3 py-1.5 backdrop-blur">
+          <img src={HIVE_IMAGES.nectarCoin} alt="" className="hive-art h-6 w-6 rounded-full object-cover" />
+          <span className="font-display text-lg leading-none text-[#fff6e0]">
+            {state.coins.toLocaleString()} <span className="text-sm text-[#ffc700]">NCTR</span>
+          </span>
         </div>
       </section>
 
@@ -138,7 +138,7 @@ export function HomePage() {
             Shop →
           </Link>
         </div>
-        <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="hive-row-fade flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {BEES.map((b) => (
             <Link key={b.name} to="/shop" className="w-44 shrink-0">
               <img src={b.img} alt={b.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
@@ -159,7 +159,7 @@ export function HomePage() {
             Open jars →
           </Link>
         </div>
-        <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="hive-row-fade flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {JARS.map((j) => (
             <Link key={j.name} to="/jars" className="w-44 shrink-0">
               <img src={j.img} alt={j.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
@@ -180,7 +180,7 @@ export function HomePage() {
             <Sparkles size={12} /> Fresh
           </Chip>
         </div>
-        <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="hive-row-fade flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {BEES.map((b) => (
             <div key={b.name} className="w-36 shrink-0">
               <img src={b.img} alt={b.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
@@ -204,12 +204,12 @@ export function HomePage() {
           <span className="font-display text-3xl text-[#ffc700]">→</span>
         </PosterCard>
       </Link>
-      <Link to="/profile">
-        <div className="overflow-hidden rounded-3xl border border-[#ffc700]/40 bg-gradient-to-r from-[#ff6b1a] via-[#e10600] to-[#ffc700] p-5 text-white">
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em]">Invite friends</p>
-          <p className="font-display mt-1 text-3xl leading-none">GROW THE HIVE</p>
-          <p className="mt-1 text-sm opacity-90">+7 NCTR for every verified friend who joins.</p>
-        </div>
+      <Link to="/profile" className="block px-1 py-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">Invite friends</p>
+        <p className="font-display mt-1 text-3xl leading-none">
+          GROW THE HIVE <span className="text-[#ffc700]">→</span>
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">+7 NCTR for every verified friend who joins.</p>
       </Link>
     </div>
   );

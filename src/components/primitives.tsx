@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Frameless section container. Hamza: no dark rounded card frames —
+ * sections are separated by spacing and typography, not boxes. The old
+ * rounded-3xl / border / bg-card / shadow frame was removed (v0.8).
+ * `border-*` color overrides in className are harmless: with no border
+ * width there is no visible border.
+ */
 export function PosterCard({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("rounded-3xl border border-border bg-card p-4 shadow-[0_8px_32px_rgb(0_0_0/0.45)]", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("p-4", className)}>{children}</div>;
 }
 
 export function Chip({ children, className }: { children: ReactNode; className?: string }) {

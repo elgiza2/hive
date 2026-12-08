@@ -33,9 +33,13 @@ function NavItem({ to, label, icon }: { to: string; label: string; icon: React.R
 
 export function HiveShell({ children }: { children: ReactNode }) {
   const { state, mode, loading, error, dismissError, refresh } = useHive();
+  // Layout: the shell is exactly one viewport tall. The scroll area
+  // (main) is a flex child that ends ABOVE the nav, and the nav is a
+  // normal-flow sibling at the bottom — never a fixed overlay. Content
+  // can therefore never slide under the nav while scrolling (v0.8).
   return (
-    <div className="hive-sunset hive-grain mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
-      <header className="flex items-center justify-between px-4 pt-5">
+    <div className="hive-sunset hive-grain mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-background">
+      <header className="flex shrink-0 items-center justify-between px-4 pt-5">
         <Link to="/" className="flex items-center gap-2 text-[#fff6e0]">
           <FlowerMark size={34} />
           <span className="font-display text-2xl tracking-wide">HIVE</span>
@@ -50,7 +54,7 @@ export function HiveShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-40 pt-4">
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4">
         {loading && (
           <p className="mb-3 rounded-2xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">
             Loading your hive…
@@ -77,10 +81,7 @@ export function HiveShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <nav
-        aria-label="Main navigation"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2"
-      >
+      <nav aria-label="Main navigation" className="shrink-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
         <div className="flex gap-1 rounded-3xl border border-[#ffc700]/25 bg-[#171310]/95 p-1.5 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur-xl">
           <NavItem to="/" label="Forage" icon={<Sprout size={22} />} />
           <NavItem to="/jars" label="Jars" icon={<Hexagon size={22} />} />

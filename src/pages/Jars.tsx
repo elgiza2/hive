@@ -59,8 +59,8 @@ export function JarsPage() {
         </BigButton>
       </PosterCard>
 
-      {/* Today's luck progress */}
-      <div className="rounded-2xl border border-border bg-card p-4">
+      {/* Today's luck progress — frameless, just the bar and the numbers. */}
+      <div className="px-1 py-2">
         <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
           <span className="text-muted-foreground">Today's honey</span>
           <span className="text-[#ffc700]">{state.jarsEarnedToday} / {JAR_DAILY_CAP} NCTR</span>
@@ -82,11 +82,11 @@ export function JarsPage() {
           <h2 className="font-display text-xl">PICK A JAR</h2>
           <Chip>Swipe →</Chip>
         </div>
-        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="hive-row-fade flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {JAR_TIERS.map((tier) => (
             <article key={tier.tier} className="w-[86%] shrink-0 snap-center">
               <div className={opening === tier.tier ? "jar-shake jar-glow" : ""}>
-                <img src={JAR_IMAGES[tier.tier]} alt={tier.name} className="hive-art hive-art-fade aspect-[4/3] w-full object-cover" />
+                <img src={JAR_IMAGES[tier.tier]} alt={tier.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
               </div>
               <div className="px-1 pt-3">
                 <div className="flex items-center justify-between">
@@ -145,7 +145,7 @@ export function JarsPage() {
       <HiveSheet open={reveal != null} onClose={() => setReveal(null)}>
         {reveal && (
           <div className="jar-burst text-center">
-            <img src={JAR_IMAGES[reveal.jar]} alt="Opened jar" className="hive-art hive-art-fade mx-auto aspect-[4/3] w-56 object-cover" />
+            <img src={JAR_IMAGES[reveal.jar]} alt="Opened jar" className="hive-art hive-art-fade mx-auto aspect-square w-56 object-cover" />
             <p
               className="mt-3 inline-block rounded-md px-3 py-1 text-xs font-black uppercase tracking-widest"
               style={{ backgroundColor: `${RARITY_COLOR[reveal.rarity]}22`, color: RARITY_COLOR[reveal.rarity] }}

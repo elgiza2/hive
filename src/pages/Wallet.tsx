@@ -127,25 +127,25 @@ export function WalletPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Hero — one big royal honey jar, one clear idea. The art blends into the page (no box, no edge). */}
-      <section className="relative">
+      {/* Hero — the jar floats on the page background. No image box, no
+          crop, no dark gradient overlay: the old 4:3 banner + overlay read
+          as a dark rectangle with a sharp bottom edge even though the
+          pixels are transparent. Headline lives below the art, in flow. */}
+      <section className="flex flex-col items-center pt-2 text-center">
         <img
           src={HIVE_IMAGES.jarRoyal}
           alt="A royal glass jar glowing with golden honey"
-          className="hive-art hive-art-edge aspect-[4/3] w-full object-cover"
+          className="hive-art hive-float w-full max-w-[320px]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE / VAULT</p>
-          <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">
-            YOUR HONEY
-            <br />
-            <span className="text-[#ffc700]">VAULT.</span>
-          </h1>
-          <p className="mt-2 max-w-[300px] text-sm text-[#fff6e0]/85">
-            Your NECTAR and HONEY, kept safe. Convert, then take it home.
-          </p>
-        </div>
+        <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE / VAULT</p>
+        <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">
+          YOUR HONEY
+          <br />
+          <span className="text-[#ffc700]">VAULT.</span>
+        </h1>
+        <p className="mt-2 max-w-[300px] text-sm text-[#fff6e0]/85">
+          Your NECTAR and HONEY, kept safe. Convert, then take it home.
+        </p>
       </section>
 
       <div>

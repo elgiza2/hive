@@ -85,6 +85,13 @@ body {
  * are kept as no-op markers on the <img> tags for readability.
  */
 
+/* Horizontal scroll rows fade out at the right edge instead of clipping
+   the last item hard. Both prefixed (iOS WKWebView) and unprefixed. */
+.hive-row-fade {
+  -webkit-mask-image: linear-gradient(to right, #000 78%, transparent 97%);
+  mask-image: linear-gradient(to right, #000 78%, transparent 97%);
+}
+
 /* Diagonal sunset bands — the reference's signature background. */
 .hive-sunset {
   background:
