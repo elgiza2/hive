@@ -2,18 +2,10 @@ import { useState } from "react";
 import { ArrowLeftRight, Banknote, Hexagon, Landmark } from "lucide-react";
 import { TonConnectButton, useTonConnectUI } from "@tonconnect/ui-react";
 import { useHive } from "@/lib/state";
-import { checkWithdrawal, MIN_WITHDRAWAL, WITHDRAWAL_FEE } from "@/lib/economy";
+import { checkWithdrawal } from "@/lib/economy";
 import { HIVE_IMAGES } from "@/lib/hive-images";
 import { commentPayload, tonToNanoString } from "@/lib/ton";
 import { BigButton, PosterCard } from "@/components/primitives";
-
-const STEPS = [
-  { key: "fee", title: "Pay the 0.5 TON fee", detail: "One-time verification fee, paid first." },
-  { key: "bee", title: "Own a Bee", detail: "Adopt any collectible bee in the Shop." },
-  { key: "ads", title: "Watch 2 ads", detail: "Two short ads after inviting friends." },
-  { key: "balance", title: "Reach 150 NCTR", detail: "Minimum balance for NCTR withdrawals." },
-  { key: "ready", title: "Withdraw", detail: "Your HONEY is ready to leave the hive." },
-] as const;
 
 export function WalletPage() {
   const { state, mode, busy, config, createOrder, verifyPayment, convert, requestWithdrawal } = useHive();
@@ -34,7 +26,6 @@ export function WalletPage() {
     purchasedBee: state.beePurchases.length > 0,
     adsWatched: state.adsWatched,
   });
-  const currentStepIndex = STEPS.findIndex((s) => s.key === check.nextStep);
 
   const payFee = async () => {
     setNotice(null);
@@ -253,35 +244,6 @@ export function WalletPage() {
         )}
       </PosterCard>
 
-      {/* Withdrawal checklist */}
-      <PosterCard>
-        <h2 className="font-display text-xl">WITHDRAWAL CHECKLIST</h2>
-        <div className="mt-3 flex flex-col gap-3">
-          {STEPS.map((step, i) => {
-            const done = i < currentStepIndex || check.nextStep === "ready";
-            const current = i === currentStepIndex && check.nextStep !== "ready";
-            return (
-              <div key={step.key} className="flex items-start gap-3">
-                <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${
-                    done ? "bg-[#ffc700] text-black" : current ? "bg-[#ff6b1a] text-white" : "bg-secondary text-muted-foreground"
-                  }`}
-                >
-                  {done ? "✓" : i + 1}
-                </span>
-                <div>
-                  <p className={`text-sm font-bold ${done ? "text-muted-foreground line-through" : ""}`}>{step.title}</p>
-                  <p className="text-xs text-muted-foreground">{step.detail}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Minimum withdrawal: {MIN_WITHDRAWAL} NCTR (HONEY needs only a positive balance). Withdrawals are processed
-          manually — the fee never buys a guaranteed instant payout.
-        </p>
-      </PosterCard>
     </div>
   );
 }

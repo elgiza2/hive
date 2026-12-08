@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Flower, Hexagon, Sparkles, Timer, Users } from "lucide-react";
 import { useHive } from "@/lib/state";
 import { nextSessionReward, sessionProgress, SESSION_MS } from "@/lib/economy";
-import { HIVE_IMAGES } from "@/lib/hive-images";
+import { HIVE_IMAGES, JAR_IMAGES } from "@/lib/hive-images";
 import { BigButton, Chip, PosterCard, Ring } from "@/components/primitives";
 
 function formatRemaining(ms: number) {
@@ -12,6 +12,18 @@ function formatRemaining(ms: number) {
   const sec = s % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
+
+const BEES = [
+  { img: HIVE_IMAGES.scoutBee, name: "Scout Bee", tag: "Common" },
+  { img: HIVE_IMAGES.workerBee, name: "Worker Bee", tag: "Common" },
+  { img: HIVE_IMAGES.queenBee, name: "Queen Bee", tag: "Legendary" },
+] as const;
+
+const JARS = [
+  { img: JAR_IMAGES.clover, name: "Clover Jar", tag: "1 petal" },
+  { img: JAR_IMAGES.wildflower, name: "Wildflower Jar", tag: "3 petals" },
+  { img: JAR_IMAGES.royal, name: "Royal Jelly Jar", tag: "5 petals" },
+] as const;
 
 export function HomePage() {
   const { state, busy, loading, startForaging, claimForage } = useHive();
@@ -23,31 +35,40 @@ export function HomePage() {
     : 0;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Hero — sunset poster */}
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-[#ff6b1a]/25 via-transparent to-[#ffc700]/20 p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE — NECTAR · VOL. 01</p>
-        <h1 className="font-display mt-2 text-5xl leading-[0.95] text-[#fff6e0]">
-          FORAGE.
-          <br />
-          GATHER.
-          <br />
-          <span className="text-[#ffc700]">SHINE.</span>
-        </h1>
-        <p className="mt-2 max-w-[260px] text-sm text-muted-foreground">
-          Send your bees out to the flowers. Every session brings home NECTAR.
-        </p>
+    <div className="flex flex-col gap-5">
+      {/* Hero — one big bee, one clear idea: warm honey-gold light on dark. */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#ffc700]/30 shadow-[0_16px_48px_rgb(255_107_26/0.25)]">
         <img
           src={HIVE_IMAGES.heroBee}
-          alt="Hero bee"
-          className="hive-float pointer-events-none absolute -right-4 -top-2 w-36 rounded-full"
+          alt="A honey bee glowing in warm golden light"
+          className="aspect-[4/3] w-full object-cover"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE — NECTAR · VOL. 01</p>
+          <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">
+            FORAGE.
+            <br />
+            GATHER.
+            <br />
+            <span className="text-[#ffc700]">SHINE.</span>
+          </h1>
+          <p className="mt-2 max-w-[300px] text-sm text-[#fff6e0]/85">
+            Send your bees out to the flowers. Every session brings home NECTAR.
+          </p>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#ffc700]/50 bg-[#0e0c0a]/80 px-3 py-1.5 backdrop-blur">
+            <img src={HIVE_IMAGES.nectarCoin} alt="" className="h-6 w-6 rounded-full object-cover" />
+            <span className="font-display text-lg leading-none text-[#fff6e0]">
+              {state.coins.toLocaleString()} <span className="text-sm text-[#ffc700]">NCTR</span>
+            </span>
+          </div>
+        </div>
       </section>
 
-      {/* Foraging ring */}
+      {/* Foraging — the worker bee, big and unmistakable, with the session ring. */}
       <PosterCard className="flex flex-col items-center py-6">
         <Ring progress={running ? progress : 0}>
-          <img src={HIVE_IMAGES.workerBee} alt="Worker bee" className="h-24 w-24 rounded-full object-cover" />
+          <img src={HIVE_IMAGES.workerBee} alt="Worker bee" className="h-28 w-28 rounded-full object-cover" />
           <span className="font-display mt-1 text-3xl text-[#fff6e0]">
             {state.coins.toLocaleString()}
             <span className="ml-1 text-base text-[#ffc700]">NCTR</span>
@@ -91,6 +112,48 @@ export function HomePage() {
         </PosterCard>
       </div>
 
+      {/* Meet the bees — large, clear bee cards. */}
+      <section>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-display text-xl">MEET THE BEES</h2>
+          <Link to="/shop" className="text-xs font-bold uppercase tracking-wider text-[#ffc700]">
+            Shop →
+          </Link>
+        </div>
+        <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {BEES.map((b) => (
+            <Link key={b.name} to="/shop" className="w-44 shrink-0 overflow-hidden rounded-3xl border border-border bg-card">
+              <img src={b.img} alt={b.name} className="aspect-square w-full object-cover" />
+              <div className="p-3">
+                <p className="font-display text-xl leading-none">{b.name}</p>
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{b.tag}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Honey jars — large, clear jar cards that read as honey at a glance. */}
+      <section>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-display text-xl">HONEY JARS</h2>
+          <Link to="/jars" className="text-xs font-bold uppercase tracking-wider text-[#ffc700]">
+            Open jars →
+          </Link>
+        </div>
+        <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {JARS.map((j) => (
+            <Link key={j.name} to="/jars" className="w-44 shrink-0 overflow-hidden rounded-3xl border border-[#ffc700]/30 bg-card">
+              <img src={j.img} alt={j.name} className="aspect-square w-full object-cover" />
+              <div className="p-3">
+                <p className="font-display text-xl leading-none">{j.name}</p>
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{j.tag}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* Tonight's blooms */}
       <section>
         <div className="mb-2 flex items-center justify-between">
@@ -100,11 +163,7 @@ export function HomePage() {
           </Chip>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {[
-            { img: HIVE_IMAGES.scoutBee, name: "Scout Bee", tag: "Common" },
-            { img: HIVE_IMAGES.workerBee, name: "Worker Bee", tag: "Common" },
-            { img: HIVE_IMAGES.queenBee, name: "Queen Bee", tag: "Legendary" },
-          ].map((b) => (
+          {BEES.map((b) => (
             <div key={b.name} className="w-36 shrink-0 overflow-hidden rounded-3xl border border-border bg-card">
               <img src={b.img} alt={b.name} className="aspect-square w-full object-cover" />
               <div className="p-3">
