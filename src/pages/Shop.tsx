@@ -147,13 +147,13 @@ export function ShopPage() {
           {BEES_FOR_SALE.map((bee, i) => {
             const owned = state.beePurchases.some((p) => p.beeId === bee.id);
             return (
-              <div key={bee.id} className="overflow-hidden rounded-3xl border border-border bg-card">
+              <div key={bee.id}>
                 <img
                   src={BEE_IMGS[i % BEE_IMGS.length]}
                   alt={bee.name}
                   className="hive-art hive-art-fade aspect-square w-full object-cover"
                 />
-                <div className="p-3">
+                <div className="px-1 pt-2 text-center">
                   <p className="font-display text-base leading-none">{bee.name}</p>
                   <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-[#ffc700]">{bee.rarity}</p>
                   <p className="font-display mt-2 text-lg text-[#ffc700]">{bee.priceTon} TON</p>

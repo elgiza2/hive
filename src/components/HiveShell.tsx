@@ -50,7 +50,7 @@ export function HiveShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-28 pt-4">
+      <main className="flex-1 px-4 pb-40 pt-4">
         {loading && (
           <p className="mb-3 rounded-2xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">
             Loading your hive…

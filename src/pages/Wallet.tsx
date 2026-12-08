@@ -118,7 +118,7 @@ export function WalletPage() {
         <img
           src={HIVE_IMAGES.jarRoyal}
           alt="A royal glass jar glowing with golden honey"
-          className="hive-art aspect-[4/3] w-full object-cover"
+          className="hive-art hive-art-edge aspect-[4/3] w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5">

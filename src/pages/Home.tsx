@@ -41,7 +41,7 @@ export function HomePage() {
         <img
           src={HIVE_IMAGES.heroBee}
           alt="A honey bee glowing in warm golden light"
-          className="hive-art aspect-[4/3] w-full object-cover"
+          className="hive-art hive-art-edge aspect-[4/3] w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c0a] via-[#0e0c0a]/25 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5">
@@ -127,9 +127,9 @@ export function HomePage() {
         </div>
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {BEES.map((b) => (
-            <Link key={b.name} to="/shop" className="w-44 shrink-0 overflow-hidden rounded-3xl border border-border bg-card">
+            <Link key={b.name} to="/shop" className="w-44 shrink-0">
               <img src={b.img} alt={b.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
-              <div className="p-3">
+              <div className="px-1 pt-2 text-center">
                 <p className="font-display text-xl leading-none">{b.name}</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{b.tag}</p>
               </div>
@@ -148,9 +148,9 @@ export function HomePage() {
         </div>
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {JARS.map((j) => (
-            <Link key={j.name} to="/jars" className="w-44 shrink-0 overflow-hidden rounded-3xl border border-[#ffc700]/30 bg-card">
+            <Link key={j.name} to="/jars" className="w-44 shrink-0">
               <img src={j.img} alt={j.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
-              <div className="p-3">
+              <div className="px-1 pt-2 text-center">
                 <p className="font-display text-xl leading-none">{j.name}</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{j.tag}</p>
               </div>
@@ -169,9 +169,9 @@ export function HomePage() {
         </div>
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {BEES.map((b) => (
-            <div key={b.name} className="w-36 shrink-0 overflow-hidden rounded-3xl border border-border bg-card">
+            <div key={b.name} className="w-36 shrink-0">
               <img src={b.img} alt={b.name} className="hive-art hive-art-fade aspect-square w-full object-cover" />
-              <div className="p-3">
+              <div className="px-1 pt-2 text-center">
                 <p className="font-display text-lg leading-none">{b.name}</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#ffc700]">{b.tag}</p>
               </div>

@@ -84,11 +84,11 @@ export function JarsPage() {
         </div>
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
           {JAR_TIERS.map((tier) => (
-            <article key={tier.tier} className="w-[86%] shrink-0 snap-center overflow-hidden rounded-3xl border border-border bg-card">
+            <article key={tier.tier} className="w-[86%] shrink-0 snap-center">
               <div className={opening === tier.tier ? "jar-shake jar-glow" : ""}>
                 <img src={JAR_IMAGES[tier.tier]} alt={tier.name} className="hive-art hive-art-fade aspect-[4/3] w-full object-cover" />
               </div>
-              <div className="p-4">
+              <div className="px-1 pt-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-2xl leading-none">{tier.name}</h3>
                   {tier.tier === "royal" && (

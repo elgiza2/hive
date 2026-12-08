@@ -101,6 +101,24 @@ body {
   mask-image: radial-gradient(ellipse 100% 100% at 50% 50%, #000 45%, transparent 62%);
 }
 
+/*
+ * Edge fade for wide art (heroes): the baked background is dark but not
+ * pure black, so screen blend alone still leaves a hard rectangle with
+ * square corners. Fading the outer rim to transparent on all four sides
+ * removes the last visible edge; the centered subject stays fully solid.
+ * The two linear masks intersect (not union) so every edge fades.
+ */
+.hive-art-edge {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+}
+
 /* Diagonal sunset bands — the reference's signature background. */
 .hive-sunset {
   background:
