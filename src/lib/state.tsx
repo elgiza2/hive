@@ -5,6 +5,7 @@ import {
   convertCoinsFixed,
   creditJarReward,
   grantDailyPetal,
+  grantWelcomeGift,
   initialHiveState,
   JAR_DAILY_CAP,
   recordJarOpened,
@@ -12,6 +13,7 @@ import {
   startSession,
   type HiveState,
 } from "@/lib/economy";
+import { showRewardedAd } from "@/lib/adsgram";
 import { rollJar, type JarTier } from "@/lib/honeyjar";
 import { getInitData, getStartParam } from "@/lib/telegram";
 import {
@@ -24,6 +26,7 @@ import {
   apiOpenJar,
   apiStartForage,
   apiVerifyPayment,
+  apiWatchAd,
   apiWithdrawRequest,
   fetchConfig,
   HiveApiError,
@@ -81,6 +84,7 @@ interface HiveContextValue {
   createOrder: (kind: string) => Promise<OrderQuote>;
   verifyPayment: (kind: string, orderId: string) => Promise<void>;
   requestWithdrawal: (asset: "NCTR" | "HONEY", amount: number, address: string) => Promise<void>;
+  watchAd: () => Promise<void>;
 }
 
 const HiveContext = createContext<HiveContextValue | null>(null);
@@ -107,7 +111,8 @@ export function HiveProvider({ children }: { children: ReactNode }) {
       }
       if (!initData) {
         if (!cancelled) {
-          setState(loadLocalState());
+          // Demo hive is local-only: apply the same flat $20 gift as the server.
+          setState(grantWelcomeGift(loadLocalState()));
           setMode("demo");
           setLoading(false);
         }
@@ -303,6 +308,42 @@ export function HiveProvider({ children }: { children: ReactNode }) {
     [mode, mutate],
   );
 
+  /**
+   * Watch a rewarded ad. The Adsgram SDK resolves only after a full view;
+   * the server then consumes one provider-confirmed view into adsWatched.
+   * The provider callback can lag the client by a few seconds, so a
+   * "not confirmed yet" claim is retried once after 6s. Nothing is ever
+   * credited from the client alone.
+   */
+  const watchAd = useCallback(async () => {
+    if (mode === "demo") {
+      setError("Watching ads needs your real hive — open HIVE inside Telegram.");
+      return;
+    }
+    const blockId = config?.adsgramBlockId;
+    if (!blockId) {
+      setError("Ads are being connected — the ad network account is being set up. Check back soon.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await showRewardedAd(blockId);
+      try {
+        const { state: next } = await apiWatchAd(initDataRef.current);
+        setState(next);
+      } catch {
+        await new Promise((r) => setTimeout(r, 6000));
+        const { state: next } = await apiWatchAd(initDataRef.current);
+        setState(next);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not watch the ad.");
+    } finally {
+      setBusy(false);
+    }
+  }, [mode, config]);
+
   const value = useMemo<HiveContextValue>(
     () => ({
       state,
@@ -322,11 +363,12 @@ export function HiveProvider({ children }: { children: ReactNode }) {
       createOrder,
       verifyPayment,
       requestWithdrawal,
+      watchAd,
     }),
     [
       state, mode, loading, busy, error, config, refresh, dismissError,
       startForaging, claimForage, claimDailyPetal, openJar, completeMissionCb,
-      convert, createOrder, verifyPayment, requestWithdrawal,
+      convert, createOrder, verifyPayment, requestWithdrawal, watchAd,
     ],
   );
 

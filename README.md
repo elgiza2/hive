@@ -64,10 +64,20 @@ npm run build    # tsc + vite build
    App URL to the deployed origin and add the menu button. Until the bot
    token exists, every server call fails closed and no real user can load
    a hive.
-2. **Price feed** — NCTR → HONEY conversion waits for live prices; it
-   fails closed until a feed exists.
+2. **Adsgram rewarded ads** — create a publisher account at
+   https://partner.adsgram.ai, create a Reward ad block for the HIVE
+   Mini App, then set `ADSGRAM_BLOCK_ID` on Vercel (production) and set
+   the block's Reward URL to
+   `https://hive-elgizanewio-8265.vercel.app/api/hive-ads-reward?userid=[userId]&key=<ADSGRAM_REWARD_SECRET>`
+   with `ADSGRAM_REWARD_SECRET` set on Vercel to the same secret. Until
+   then the Watch Ad button fails closed ("Ads are being connected") and
+   no ad view is ever credited — nothing is faked.
 3. **Payout process** — decide how manual withdrawal requests are paid
    out (from the merchant wallet) and by whom.
+
+NCTR → HONEY conversion is a fixed rate (10 NCTR = 1 HONEY) — no price
+feed needed. The $20 welcome gift is flat: 200 NCTR (= 20 HONEY),
+granted server-side once on first load.
 
 ## Rules
 

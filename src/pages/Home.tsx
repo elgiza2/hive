@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Flower, Hexagon, Sparkles, Timer, Users } from "lucide-react";
+import { Flower, Gift, Hexagon, Sparkles, Timer, Users } from "lucide-react";
 import { useHive } from "@/lib/state";
-import { nextSessionReward, sessionProgress, SESSION_MS } from "@/lib/economy";
+import { nextSessionReward, sessionProgress, SESSION_MS, WELCOME_GIFT_HONEY, WELCOME_GIFT_NCTR, WELCOME_GIFT_USD } from "@/lib/economy";
 import { HIVE_IMAGES, JAR_IMAGES } from "@/lib/hive-images";
 import { BigButton, Chip, PosterCard, Ring } from "@/components/primitives";
 
@@ -64,6 +64,19 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* $20 welcome gift — flat, granted once on signup. */}
+      {state.welcomeClaimed && (
+        <PosterCard className="flex items-center gap-4 border-[#ffc700]/40">
+          <Gift size={28} className="shrink-0 text-[#ffc700]" />
+          <div>
+            <p className="font-display text-2xl leading-none text-[#ffc700]">${WELCOME_GIFT_USD} WELCOME GIFT</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {WELCOME_GIFT_NCTR} NCTR (= {WELCOME_GIFT_HONEY} HONEY) — welcome to the hive, beekeeper!
+            </p>
+          </div>
+        </PosterCard>
+      )}
 
       {/* Foraging — big worker bee, big reward, one big button. */}
       <PosterCard className="flex flex-col items-center px-6 py-8">

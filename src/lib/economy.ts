@@ -21,48 +21,21 @@ export const SESSION_MS = 2 * 60 * 60 * 1000; // one foraging session = 2h
 export const FREE_SESSION_REWARD = 0.5; // NCTR per free session (no hive upgrades)
 export const DAILY_FREE_CAP = 2.5; // NCTR per day without upgrades
 
-// Rewards are priced in USD and paid in NCTR at the live price.
-/** Free NCTR gift every player receives once (server-granted, in-app balance only). */
-export const FREE_GIFT_NCTR = 100;
-export const MIN_WELCOME_USD = 20;
-export const DEFAULT_ACCOUNT_YEARS = 4;
-export const WELCOME_USD = 44; // Default 4-year account reward; actual reward scales by Telegram account age (> $20).
-export const MISSION_USD = 5;
-export const REFERRAL_USD = 7;
+/**
+ * The $20 welcome gift — flat, in HIVE's own currencies, granted once on
+ * signup (server-side). $20 = 200 NCTR = 20 HONEY at the fixed rate
+ * (10 NCTR = 1 HONEY, so 1 HONEY = $1). No account-age scaling, no live
+ * price wait: the old age-scaled, price-waiting system never paid anyone,
+ * so it is replaced by this one flat gift.
+ */
+export const WELCOME_GIFT_USD = 20;
+export const WELCOME_GIFT_NCTR = 200;
+export const WELCOME_GIFT_HONEY = 20;
 
 export const MIN_WITHDRAWAL = 150; // NCTR only; HONEY needs just a positive balance.
 export const WITHDRAWAL_FEE = 0.5; // TON, paid by the user first
 export const WITHDRAWAL_REFERRALS = 3; // friends to invite after paying the fee
 export const WITHDRAWAL_ADS = 2; // ads to watch after invites (or a hive upgrade)
-
-const TELEGRAM_ID_MILELUMIS: readonly [number, number][] = [
-  [100_000_000, 12],
-  [250_000_000, 11],
-  [400_000_000, 10],
-  [600_000_000, 9],
-  [850_000_000, 8],
-  [1_150_000_000, 7],
-  [1_650_000_000, 6],
-  [2_300_000_000, 5],
-  [5_200_000_000, 4],
-  [6_400_000_000, 3],
-  [7_400_000_000, 2],
-];
-
-/** Estimate how many years a Telegram account has existed from its monotonically assigned user ID. */
-export const estimateTelegramAccountYears = (telegramId?: number | null): number => {
-  if (telegramId == null || !Number.isFinite(telegramId) || telegramId <= 0) return DEFAULT_ACCOUNT_YEARS;
-  for (const [maxId, years] of TELEGRAM_ID_MILELUMIS) {
-    if (telegramId <= maxId) return years;
-  }
-  return 1;
-};
-
-/** USD welcome reward based on Telegram account age; always strictly above $20. */
-export const accountAgeRewardUsd = (years: number): number => {
-  const clamped = Math.max(1, Math.min(12, Math.floor(Number.isFinite(years) ? years : DEFAULT_ACCOUNT_YEARS)));
-  return MIN_WELCOME_USD + clamped * 6;
-};
 
 /** NCTR per TON of hive upgrade bought. */
 export const HIVE_REWARD_PER_TON = 0.5;
@@ -96,9 +69,10 @@ export interface HiveState {
   foragedDay: string; // YYYY-MM-DD the foragedToday counter belongs to
   referrals: number;
   adsWatched: number;
+  /** Adsgram-confirmed ad views waiting to be claimed (server-side only). */
+  adsPending: number;
   completedMissions: string[];
   welcomeClaimed: boolean;
-  welcomeIntroSeen: boolean;
   accountYears: number | null;
   welcomeUsd: number | null;
   feePaid: boolean;
@@ -136,9 +110,9 @@ export const initialHiveState = (now = Date.now()): HiveState => ({
   foragedDay: dayKey(now),
   referrals: 0,
   adsWatched: 0,
+  adsPending: 0,
   completedMissions: [],
   welcomeClaimed: false,
-  welcomeIntroSeen: false,
   accountYears: null,
   welcomeUsd: null,
   feePaid: false,
@@ -159,16 +133,7 @@ export const initialHiveState = (now = Date.now()): HiveState => ({
 
 export const dayKey = (now: number) => new Date(now).toISOString().slice(0, 10);
 
-/** USD value → NCTR amount at the live NCTR price (4 decimals). */
-export const usdToCoins = (usd: number, coinUsd: number | null) =>
-  coinUsd && coinUsd > 0 ? Math.floor((usd / coinUsd) * 1e4) / 1e4 : 0;
-
-/** NCTR → HONEY at live prices of both. */
-export const coinsToHoney = (coins: number, coinUsd: number | null, honeyUsd: number | null) =>
-  coinUsd && honeyUsd && coinUsd > 0 && honeyUsd > 0 ? Math.floor(((coins * coinUsd) / honeyUsd) * 1e6) / 1e6 : 0;
-
-/**
- * Fixed conversion rate: 10 NCTR = 1 HONEY. There is no live price feed
+/** Fixed conversion rate: 10 NCTR = 1 HONEY. There is no live price feed
  * yet, so conversion uses this fixed rate (server and demo alike) instead
  * of failing closed or inventing a market price.
  */
@@ -225,17 +190,16 @@ export const claimWelcome = (state: HiveState, coins: number): HiveState =>
     ? state
     : { ...state, welcomeClaimed: true, coins: round(state.coins + coins) };
 
-/** Wait for a real price before automatically crediting the age-based welcome balance once. */
-export const creditWelcomeBalance = (
-  state: HiveState,
-  coinUsd: number | null,
-  telegramId?: number | null,
-): HiveState => {
-  const years = state.accountYears ?? estimateTelegramAccountYears(telegramId);
-  const usd = state.welcomeUsd ?? accountAgeRewardUsd(years);
-  const credited = claimWelcome(state, usdToCoins(usd, coinUsd));
-  if (credited === state && state.accountYears === years && state.welcomeUsd === usd) return state;
-  return { ...credited, accountYears: years, welcomeUsd: usd };
+/**
+ * Grant the flat $20 welcome gift once: 200 NCTR (= 20 HONEY at the fixed
+ * 10:1 rate). Returns the state unchanged when already claimed, so it can
+ * never be granted twice — even across concurrent loads.
+ */
+export const grantWelcomeGift = (state: HiveState): HiveState => {
+  if (state.welcomeClaimed) return state;
+  const credited = claimWelcome(state, WELCOME_GIFT_NCTR);
+  if (credited === state) return state;
+  return { ...credited, welcomeUsd: WELCOME_GIFT_USD };
 };
 
 export const completeMission = (state: HiveState, missionId: string, coins: number): HiveState => {
@@ -247,17 +211,26 @@ export const completeMission = (state: HiveState, missionId: string, coins: numb
   };
 };
 
-/** Converts `amount` NCTR into HONEY at the given prices. */
-export const convertCoins = (
-  state: HiveState,
-  amount: number,
-  coinUsd: number | null,
-  honeyUsd: number | null,
-): HiveState => {
-  const coins = Math.min(amount, state.coins);
-  const honey = coinsToHoney(coins, coinUsd, honeyUsd);
-  if (coins <= 0 || honey <= 0) return state;
-  return { ...state, coins: round(state.coins - coins), honey: round(state.honey + honey) };
+/**
+ * Adsgram-confirmed ad views.
+ *
+ * Flow: the Adsgram Reward URL calls the server after a user watches a
+ * rewarded ad to the end (recordAdConfirmation). The client then claims
+ * the confirmed view (claimAdView), which is what increments adsWatched.
+ * Nothing here trusts the client: a view only counts after the provider
+ * confirmed it server-side, and each confirmed view is consumed once.
+ */
+
+/** Record one provider-confirmed ad view, waiting to be claimed. */
+export const recordAdConfirmation = (state: HiveState): HiveState => ({
+  ...state,
+  adsPending: (state.adsPending ?? 0) + 1,
+});
+
+/** Consume one confirmed ad view into adsWatched. Unchanged when none is pending. */
+export const claimAdView = (state: HiveState): HiveState => {
+  if ((state.adsPending ?? 0) <= 0) return state;
+  return { ...state, adsPending: state.adsPending - 1, adsWatched: state.adsWatched + 1 };
 };
 
 export type WithdrawalStep = "fee" | "bee" | "ads" | "balance" | "ready";

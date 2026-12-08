@@ -19,9 +19,12 @@ export const MISSIONS: Mission[] = [
 
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
-/** Referral link for a Telegram user id. The start_param is verified server-side. */
-export const referralLink = (telegramId: number | null, botUsername = "hive_bot"): string =>
-  telegramId ? `https://t.me/${botUsername}?start=ref_${telegramId}` : `https://t.me/${botUsername}`;
+/**
+ * Referral link for a Telegram user id — Mini App startapp deep link.
+ * The start_param value (ref_<id>) is verified server-side on load.
+ */
+export const referralLink = (telegramId: number | null, botUsername = "hive_nectar_bot"): string =>
+  telegramId ? `https://t.me/${botUsername}?startapp=ref_${telegramId}` : `https://t.me/${botUsername}?startapp`;
 
 /** A referral counts once the invited friend's account is verified (server-side). */
 export const REFERRAL_REWARD_NCTR = 7;

@@ -10,16 +10,28 @@ import { readPlayer, saveWithRetry, telegramIdentity } from "./identity.server.j
 import {
   convertCoinsFixed,
   dayKey,
+  grantWelcomeGift,
   initialHiveState,
   roundCoins,
   type HiveState,
 } from "../lib/economy.js";
 import { missionById, REFERRAL_REWARD_NCTR } from "../lib/missions.js";
 
-/** Load a player's state. On first load with a referral start_param, attribute the referrer once. */
+/**
+ * Load a player's state. On first load the flat $20 welcome gift
+ * (200 NCTR) is granted server-side once — inside the optimistic-
+ * concurrency save, so concurrent loads can never grant it twice.
+ * Players who registered before the flat gift existed and never received
+ * the old price-waiting gift get it once here too. On first load with a
+ * referral start_param, attribute the referrer once.
+ */
 export async function loadPlayerServer(initData: string, startParam?: string) {
   const user = await telegramIdentity(initData);
-  const { state, version } = await readPlayer(user.id);
+  await saveWithRetry(user.id, (s) => {
+    if (s.welcomeClaimed) return s;
+    return grantWelcomeGift({ ...initialHiveState(), ...s });
+  });
+  const { state } = await readPlayer(user.id);
   const merged: HiveState = { ...initialHiveState(), ...state };
 
   const refMatch = startParam?.match(/^ref_(\d+)$/);

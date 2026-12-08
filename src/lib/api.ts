@@ -13,6 +13,8 @@ export interface HiveConfig {
   merchantConfigured: boolean;
   botConfigured: boolean;
   botUsername: string | null;
+  adsgramBlockId: string | null;
+  adsConfigured: boolean;
   supabaseConfigured: boolean;
   feeTon: number;
   products: { id: string; ton: number }[];
@@ -94,3 +96,6 @@ export const apiVerifyPayment = (initData: string, kind: string, orderId: string
 
 export const apiWithdrawRequest = (initData: string, asset: "NCTR" | "HONEY", amount: number, address: string) =>
   post<{ state: HiveState }>("/api/hive-withdraw-request", { initData, asset, amount, address });
+
+export const apiWatchAd = (initData: string) =>
+  post<{ state: HiveState }>("/api/hive-watch-ad", { initData });

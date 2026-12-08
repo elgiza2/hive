@@ -1,7 +1,8 @@
-import { Copy, Share2, Users } from "lucide-react";
+import { Copy, Gift, Share2, Users } from "lucide-react";
 import { useHive } from "@/lib/state";
 import { getTelegramUser } from "@/lib/telegram";
 import { referralLink, REFERRAL_REWARD_NCTR } from "@/lib/missions";
+import { WELCOME_GIFT_HONEY, WELCOME_GIFT_NCTR, WELCOME_GIFT_USD } from "@/lib/economy";
 import { HIVE_IMAGES } from "@/lib/hive-images";
 import { BigButton, PosterCard } from "@/components/primitives";
 
@@ -33,11 +34,16 @@ export function ProfilePage() {
         <div>
           <p className="font-display text-2xl leading-none">{user?.first_name ?? "Beekeeper"}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {user?.username ? `@${user.username}` : "Telegram Mini App"} · {state.accountYears ?? 4} yr account
+            {user?.username ? `@${user.username}` : "Telegram Mini App"}
           </p>
           <p className="mt-1 text-xs font-bold text-[#ffc700]">
             {state.coins.toLocaleString()} NCTR · {state.honey.toLocaleString()} HONEY
           </p>
+          {state.welcomeClaimed && (
+            <p className="mt-1 flex items-center gap-1 text-xs font-bold text-[#ffc700]">
+              <Gift size={12} /> ${WELCOME_GIFT_USD} welcome gift claimed — {WELCOME_GIFT_NCTR} NCTR (= {WELCOME_GIFT_HONEY} HONEY)
+            </p>
+          )}
         </div>
       </PosterCard>
 

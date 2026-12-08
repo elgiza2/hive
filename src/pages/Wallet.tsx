@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { ArrowLeftRight, Banknote } from "lucide-react";
+import { ArrowLeftRight, Banknote, Play } from "lucide-react";
 import { TonConnectButton, useTonConnectUI } from "@tonconnect/ui-react";
 import { useHive } from "@/lib/state";
-import { checkWithdrawal, CONVERT_NCTR_PER_HONEY } from "@/lib/economy";
+import { checkWithdrawal, CONVERT_NCTR_PER_HONEY, WITHDRAWAL_ADS } from "@/lib/economy";
 import { HIVE_IMAGES } from "@/lib/hive-images";
 import { commentPayload, tonToNanoString } from "@/lib/ton";
 import { BigButton, PosterCard } from "@/components/primitives";
 
 export function WalletPage() {
-  const { state, mode, busy, config, createOrder, verifyPayment, convert, requestWithdrawal } = useHive();
+  const { state, mode, busy, config, createOrder, verifyPayment, convert, requestWithdrawal, watchAd } = useHive();
   const [tonConnectUI] = useTonConnectUI();
   const [notice, setNotice] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [watchingAd, setWatchingAd] = useState(false);
   const [feeOrderId, setFeeOrderId] = useState<string | null>(null);
   const [convertAmount, setConvertAmount] = useState("");
   const [withdrawAmount, setWithdrawAmount] = useState("");
@@ -111,6 +112,19 @@ export function WalletPage() {
 
   const busyAll = busy || paying;
 
+  const doWatchAd = async () => {
+    setNotice(null);
+    setWatchingAd(true);
+    try {
+      await watchAd();
+      setNotice("Ad watched — +1 toward your withdrawal.");
+    } finally {
+      setWatchingAd(false);
+    }
+  };
+
+  const adsReady = config?.adsConfigured === true;
+
   return (
     <div className="flex flex-col gap-6">
       {/* Hero — one big royal honey jar, one clear idea. The art blends into the page (no box, no edge). */}
@@ -191,6 +205,28 @@ export function WalletPage() {
             </BigButton>
           )}
         </div>
+      </PosterCard>
+
+      {/* Watch ads — a real rewarded ad counts toward the withdrawal. */}
+      <PosterCard className="p-6">
+        <div className="flex items-center gap-3">
+          <Play size={24} className="text-[#ffc700]" />
+          <h2 className="font-display text-2xl leading-none">WATCH ADS</h2>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Watch a short ad — {state.adsWatched} / {WITHDRAWAL_ADS} watched toward your withdrawal. The ad
+          network confirms every view on the server before it counts.
+        </p>
+        <div className="mt-4">
+          <BigButton disabled={busyAll || watchingAd || !adsReady} onClick={() => void doWatchAd()}>
+            <Play size={18} /> {watchingAd ? "Watching ad…" : "Watch ad"}
+          </BigButton>
+        </div>
+        {!adsReady && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Ads are being connected — the ad network account is being set up. Check back soon.
+          </p>
+        )}
       </PosterCard>
 
       {/* Convert — roomy input, one clear action. */}

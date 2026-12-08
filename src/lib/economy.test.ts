@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   checkWithdrawal,
+  claimAdView,
   claimSession,
   convertCoinsFixed,
   CONVERT_NCTR_PER_HONEY,
   creditJarReward,
   grantDailyPetal,
+  grantWelcomeGift,
   initialHiveState,
   JAR_DAILY_CAP,
   nextSessionReward,
+  recordAdConfirmation,
   recordJarOpened,
   spendPetals,
   startSession,
+  WELCOME_GIFT_HONEY,
+  WELCOME_GIFT_NCTR,
+  WELCOME_GIFT_USD,
 } from "./economy";
 
 describe("foraging sessions", () => {
@@ -97,6 +103,54 @@ describe("fixed NCTR → HONEY conversion", () => {
     expect(convertCoinsFixed(s, -5)).toBe(s);
     const empty = { ...initialHiveState(), coins: 0 };
     expect(convertCoinsFixed(empty, 10)).toBe(empty);
+  });
+});
+
+describe("flat $20 welcome gift", () => {
+  it("grants exactly 200 NCTR (= 20 HONEY) once, never twice", () => {
+    expect(WELCOME_GIFT_USD).toBe(20);
+    expect(WELCOME_GIFT_NCTR).toBe(200);
+    expect(WELCOME_GIFT_HONEY).toBe(20);
+    expect(WELCOME_GIFT_NCTR / CONVERT_NCTR_PER_HONEY).toBe(WELCOME_GIFT_HONEY);
+    const fresh = initialHiveState();
+    expect(fresh.welcomeClaimed).toBe(false);
+    const gifted = grantWelcomeGift(fresh);
+    expect(gifted.coins).toBe(200);
+    expect(gifted.welcomeClaimed).toBe(true);
+    expect(gifted.welcomeUsd).toBe(20);
+    // Grant-once: a second call is a no-op, same object back.
+    expect(grantWelcomeGift(gifted)).toBe(gifted);
+    expect(grantWelcomeGift(gifted).coins).toBe(200);
+  });
+
+  it("leaves an already-claimed state untouched", () => {
+    const claimed = { ...initialHiveState(), welcomeClaimed: true, coins: 500, welcomeUsd: 20 };
+    expect(grantWelcomeGift(claimed)).toBe(claimed);
+  });
+});
+
+describe("Adsgram-confirmed ad views", () => {
+  it("records a confirmed view, then consumes it exactly once into adsWatched", () => {
+    const fresh = initialHiveState();
+    expect(fresh.adsPending).toBe(0);
+    expect(claimAdView(fresh)).toBe(fresh); // nothing pending — no-op
+    const confirmed = recordAdConfirmation(fresh);
+    expect(confirmed.adsPending).toBe(1);
+    expect(confirmed.adsWatched).toBe(0);
+    const claimed = claimAdView(confirmed);
+    expect(claimed.adsPending).toBe(0);
+    expect(claimed.adsWatched).toBe(1);
+    // Consumed — a second claim is a no-op.
+    expect(claimAdView(claimed)).toBe(claimed);
+  });
+
+  it("counts two confirmed views toward the withdrawal requirement", () => {
+    let s = initialHiveState();
+    s = recordAdConfirmation(recordAdConfirmation(s));
+    s = claimAdView(claimAdView(s));
+    expect(s.adsWatched).toBe(2);
+    expect(s.adsPending).toBe(0);
+    expect(checkWithdrawal({ balance: 200, feePaid: true, referrals: 0, purchasedBee: true, adsWatched: s.adsWatched }).nextStep).toBe("ready");
   });
 });
 

@@ -17,6 +17,8 @@ export default function handler(_req: VercelRequest, res: VercelResponse) {
     merchantConfigured: Boolean(merchantWallet),
     botConfigured: Boolean(process.env["TELEGRAM_BOT_TOKEN"]),
     botUsername: process.env["HIVE_BOT_USERNAME"] || null,
+    adsgramBlockId: process.env["ADSGRAM_BLOCK_ID"] || null,
+    adsConfigured: Boolean(process.env["ADSGRAM_BLOCK_ID"]),
     supabaseConfigured: Boolean(process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]),
     feeTon: WITHDRAWAL_FEE,
     products: SHOP_PRODUCTS.map((p) => ({ id: p.id, ton: p.ton })),
