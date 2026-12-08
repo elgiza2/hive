@@ -45,6 +45,8 @@ export function HomePage() {
           src={HIVE_IMAGES.heroBee}
           alt="A honey bee glowing in warm golden light"
           className="hive-art hive-float w-full max-w-[320px]"
+          fetchPriority="high"
+          decoding="async"
         />
         <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.3em] text-[#ffc700]">HIVE — NECTAR · VOL. 01</p>
         <h1 className="font-display mt-1 text-5xl leading-[0.95] text-[#fff6e0]">

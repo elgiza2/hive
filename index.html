@@ -8,8 +8,90 @@
     <meta name="description" content="HIVE is a Telegram Mini App bee world. Send your bees foraging, collect petals, open honey jars and earn NECTAR (NCTR)." />
     <link rel="icon" type="image/svg+xml" href="/hive-flower.svg" />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Preload the home hero so it downloads with the HTML instead of
+         waiting for the JS bundle + React mount (it is the first paint's
+         biggest asset at 1600x1600). Vite rewrites this to the hashed URL. -->
+    <link rel="preload" as="image" href="/src/assets/bees/hero-bee.webp" fetchpriority="high" />
+    <style>
+      /* Instant loading splash — inline CSS only, zero JS dependency.
+         Paints the moment the HTML arrives, before the 1MB JS bundle
+         downloads and React mounts. Without this the first load is a
+         blank white/black screen for 15-25s on a slow phone connection.
+         The app shell removes this node once it commits (see HiveShell). */
+      #hive-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #0e0c0a;
+        color: #fff6e0;
+        font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+        transition: opacity 0.45s ease;
+      }
+      #hive-splash.hive-splash--hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #hive-splash .hive-splash-mark {
+        animation: hive-splash-pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes hive-splash-pulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.08); opacity: 0.85; }
+      }
+      #hive-splash .hive-splash-word {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 0.28em;
+        text-indent: 0.28em;
+      }
+      #hive-splash .hive-splash-text {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        color: #ffc700;
+      }
+      #hive-splash .hive-splash-bar {
+        width: 148px;
+        height: 3px;
+        border-radius: 999px;
+        background: #26201a;
+        overflow: hidden;
+      }
+      #hive-splash .hive-splash-bar > span {
+        display: block;
+        height: 100%;
+        width: 40%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ff6b1a, #ffc700);
+        animation: hive-splash-slide 1.2s ease-in-out infinite;
+      }
+      @keyframes hive-splash-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(380%); }
+      }
+    </style>
   </head>
   <body>
+    <div id="hive-splash" role="status" aria-label="Loading your hive">
+      <svg class="hive-splash-mark" width="72" height="72" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <g fill="#fff6e0">
+          <path d="M50 6c10 0 18 7 18 16v12c0 6-4 10-10 10H42c-6 0-10-4-10-10V22c0-9 8-16 18-16Z" />
+          <path d="M50 56c-6 0-10 4-10 10v12c0 9 8 16 18 16s18-7 18-16V66c0-6-4-10-10-10H50Z" />
+          <path d="M6 50c0-10 7-18 16-18h12c6 0 10 4 10 10v16c0 6-4 10-10 10H22c-9 0-16-8-16-18Z" />
+          <path d="M56 44c0-6 4-10 10-10h12c9 0 16 8 16 18s-7 18-16 18H66c-6 0-10-4-10-10V44Z" />
+        </g>
+        <circle cx="50" cy="50" r="13" fill="#0e0c0a" />
+        <path d="M50 43.5 51.8 48.2 56.5 50 51.8 51.8 50 56.5 48.2 51.8 43.5 50 48.2 51.8Z" fill="#fff6e0" />
+      </svg>
+      <div class="hive-splash-word">HIVE</div>
+      <div class="hive-splash-text">Loading your hive…</div>
+      <div class="hive-splash-bar"><span></span></div>
+      <noscript><p style="font-size: 13px; color: #b3a893;">HIVE needs JavaScript to run.</p></noscript>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

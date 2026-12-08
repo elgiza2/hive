@@ -1,11 +1,14 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from "@tanstack/react-router";
 import { HiveShell } from "@/components/HiveShell";
 import { HomePage } from "@/pages/Home";
-import { JarsPage } from "@/pages/Jars";
-import { ShopPage } from "@/pages/Shop";
-import { WalletPage } from "@/pages/Wallet";
-import { MissionsPage } from "@/pages/Missions";
-import { ProfilePage } from "@/pages/Profile";
+// Home stays in the initial bundle (it is the first paint). Every other
+// route is code-split so the first load does not download the Shop, Vault,
+// Jars, Missions and Profile code before the shell can paint.
+const JarsPage = lazyRouteComponent(() => import("@/pages/Jars"), "JarsPage");
+const ShopPage = lazyRouteComponent(() => import("@/pages/Shop"), "ShopPage");
+const WalletPage = lazyRouteComponent(() => import("@/pages/Wallet"), "WalletPage");
+const MissionsPage = lazyRouteComponent(() => import("@/pages/Missions"), "MissionsPage");
+const ProfilePage = lazyRouteComponent(() => import("@/pages/Profile"), "ProfilePage");
 
 const rootRoute = createRootRoute({
   component: () => (

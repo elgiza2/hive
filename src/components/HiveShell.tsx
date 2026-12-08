@@ -3,7 +3,22 @@ import { Flower, Hexagon, Landmark, Sprout, Store } from "lucide-react";
 import { FlowerMark } from "@/components/FlowerMark";
 import { useHive } from "@/lib/state";
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+
+/** Fade out + remove the instant index.html splash once the app shell
+    has committed its first paint. The splash covers the pre-mount blank
+    (JS bundle download); the shell's own "Loading your hive…" line below
+    still covers the server state fetch. If JS never runs, the splash
+    simply stays — still better than a blank screen. */
+function useRemoveSplash() {
+  useEffect(() => {
+    const el = document.getElementById("hive-splash");
+    if (!el) return;
+    el.classList.add("hive-splash--hide");
+    const t = window.setTimeout(() => el.remove(), 500);
+    return () => window.clearTimeout(t);
+  }, []);
+}
 
 /**
  * Bottom nav — one clean bar, four equal tabs. Every tab always shows its
@@ -33,6 +48,7 @@ function NavItem({ to, label, icon }: { to: string; label: string; icon: React.R
 
 export function HiveShell({ children }: { children: ReactNode }) {
   const { state, mode, loading, error, dismissError, refresh } = useHive();
+  useRemoveSplash();
   // Layout: the shell is exactly one viewport tall. The scroll area
   // (main) is a flex child that ends ABOVE the nav, and the nav is a
   // normal-flow sibling at the bottom — never a fixed overlay. Content

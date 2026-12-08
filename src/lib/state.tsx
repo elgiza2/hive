@@ -101,19 +101,20 @@ export function HiveProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   // First paint: decide the mode, load the server state or the demo hive.
+  // The config fetch and the state fetch run in PARALLEL (not sequentially):
+  // on a cold Vercel function each can take seconds, and the shell must not
+  // wait for both round trips before it can show the hive.
   useEffect(() => {
     let cancelled = false;
     const boot = async () => {
       const initData = getInitData();
       initDataRef.current = initData;
-      try {
-        setConfig(await fetchConfig());
-      } catch {
-        /* config is best-effort; actions fail closed with their own errors */
-      }
+      const configPromise = fetchConfig().catch(() => null);
       if (!initData) {
+        // Demo hive is local-only: apply the same flat $20 gift as the server.
+        const cfg = await configPromise;
         if (!cancelled) {
-          // Demo hive is local-only: apply the same flat $20 gift as the server.
+          if (cfg) setConfig(cfg);
           setState(grantWelcomeGift(loadLocalState()));
           setMode("demo");
           setLoading(false);
@@ -121,16 +122,22 @@ export function HiveProvider({ children }: { children: ReactNode }) {
         return;
       }
       setMode("server");
-      try {
-        const { state: serverState } = await apiLoadState(initData, getStartParam());
-        if (!cancelled) setState(serverState);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not load your hive.");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+      const [cfg, stateResult] = await Promise.all([
+        configPromise,
+        apiLoadState(initData, getStartParam()).then(
+          (r) => ({ ok: true as const, state: r.state }),
+          (err: unknown) => ({ ok: false as const, error: err }),
+        ),
+      ]);
+      if (cancelled) return;
+      if (cfg) setConfig(cfg);
+      if (stateResult.ok) {
+        setState(stateResult.state);
+      } else {
+        const err = stateResult.error;
+        setError(err instanceof Error ? err.message : "Could not load your hive.");
       }
+      setLoading(false);
     };
     void boot();
     return () => {
